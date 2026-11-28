@@ -18,6 +18,7 @@ Safety:
   - Never deletes formulas/tags/items; demotes weight to 0 and archives.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -53,6 +54,37 @@ def read_log() -> list:
     return rows
 
 
+def audited_rows(rows: list) -> list:
+    audited = []
+    for row in rows:
+        value = str(row.get("engagement_rate", "") or "").strip()
+        if not value or value.upper() in ("-", "N/A"):
+            continue
+        try:
+            to_pct(value)
+        except (AttributeError, ValueError):
+            continue
+        audited.append(row)
+    return audited
+
+
+def post_id(row: dict) -> str:
+    identity = row.get("canonical") or [row.get("date", ""), row.get("title", "")]
+    identity = json.dumps(identity, ensure_ascii=False)
+    return hashlib.sha256(identity.encode("utf-8")).hexdigest()
+
+
+def pending_rows(rows: list, data: dict) -> list:
+    processed = set(data.get("processed_posts", []))
+    return [row for row in rows if post_id(row) not in processed]
+
+
+def remember_rows(data: dict, rows: list):
+    processed = set(data.get("processed_posts", []))
+    processed.update(post_id(row) for row in rows)
+    data["processed_posts"] = sorted(processed)
+
+
 def to_pct(val: str) -> float:
     """Convert '8.1%' or '8.1' to float 8.1."""
     if not val or val in ("-", "", "N/A"):
@@ -77,25 +109,27 @@ def save_json(path: Path, data: dict, apply: bool):
 def learn_formulas(rows: list, apply: bool):
     path = SKILLS / "dev-post" / "title-formulas.json"
     data = load_json(path)
+    rows = audited_rows(rows)
     n = len(rows)
     if n < data.get("min_sample", MIN_SAMPLE):
         print(f"formulas: only {n} audited posts (need {data.get('min_sample', MIN_SAMPLE)}). Skipping weight updates.")
         return
 
-    # Compute mean engagement rate
-    rates = [to_pct(r.get("engagement_rate", "0")) for r in rows if r.get("engagement_rate")]
-    if not rates:
-        print("formulas: no engagement_rate data in log. Skipping.")
-        return
+    rates = [to_pct(r["engagement_rate"]) for r in rows]
     mean_rate = sum(rates) / len(rates)
+    pending = pending_rows(rows, data)
+    if not pending:
+        print("formulas: no new audited posts since the last apply. Skipping.")
+        return
 
     promoted = demoted = 0
     for f in data["formulas"]:
-        f_posts = [r for r in rows if r.get("formula_id") == f["id"] and r.get("engagement_rate")]
-        if not f_posts:
+        f_posts = [r for r in rows if r.get("formula_id") == f["id"]]
+        new_posts = [r for r in pending if r.get("formula_id") == f["id"]]
+        if not new_posts or not f_posts:
             continue
-        f_rate = sum(to_pct(r.get("engagement_rate", "0")) for r in f_posts) / len(f_posts)
-        f["uses"] = f.get("uses", 0) + len(f_posts)
+        f_rate = sum(to_pct(r["engagement_rate"]) for r in f_posts) / len(f_posts)
+        f["uses"] = f.get("uses", 0) + len(new_posts)
         if f_rate >= mean_rate:
             f["wins"] = f.get("wins", 0) + 1
             f["weight"] = round(min(2.0, f.get("weight", 1.0) + 0.1), 2)
@@ -105,12 +139,12 @@ def learn_formulas(rows: list, apply: bool):
             demoted += 1
         f["learned_at"] = datetime.utcnow().isoformat() + "Z"
 
-    # Archive demoted-to-zero formulas
     to_archive = [f for f in data["formulas"] if f.get("weight", 1.0) <= 0.0]
     for f in to_archive:
         data["formulas"].remove(f)
         data.setdefault("archive", []).append(f)
 
+    remember_rows(data, pending)
     data["learned_at"] = datetime.utcnow().isoformat() + "Z"
     save_json(path, data, apply)
     print(f"formulas: promoted={promoted} demoted={demoted} archived={len(to_archive)} (n={n}, mean_rate={mean_rate:.2f}%)")
@@ -119,26 +153,29 @@ def learn_formulas(rows: list, apply: bool):
 def learn_tags(rows: list, apply: bool):
     path = SKILLS / "dev-post" / "tag-suggestions.json"
     data = load_json(path)
+    rows = audited_rows(rows)
     n = len(rows)
     if n < data.get("min_sample", MIN_SAMPLE):
         print(f"tags: only {n} audited posts (need {data.get('min_sample', MIN_SAMPLE)}). Skipping weight updates.")
         return
 
-    rates = [to_pct(r.get("engagement_rate", "0")) for r in rows if r.get("engagement_rate")]
-    if not rates:
-        print("tags: no engagement_rate data. Skipping.")
-        return
+    rates = [to_pct(r["engagement_rate"]) for r in rows]
     mean_rate = sum(rates) / len(rates)
+    pending = pending_rows(rows, data)
+    if not pending:
+        print("tags: no new audited posts since the last apply. Skipping.")
+        return
 
-    def update_tag_list(tag_list, key):
+    def update_tag_list(tag_list):
         nonlocal promoted, demoted
         for entry in tag_list:
             tag = entry["tag"]
-            tag_posts = [r for r in rows if r.get("tags") and tag in r.get("tags", "") and r.get("engagement_rate")]
-            if not tag_posts:
+            tag_posts = [r for r in rows if tag in r.get("tags", "")]
+            new_posts = [r for r in pending if tag in r.get("tags", "")]
+            if not new_posts or not tag_posts:
                 continue
-            tag_rate = sum(to_pct(r.get("engagement_rate", "0")) for r in tag_posts) / len(tag_posts)
-            entry["uses"] = entry.get("uses", 0) + len(tag_posts)
+            tag_rate = sum(to_pct(r["engagement_rate"]) for r in tag_posts) / len(tag_posts)
+            entry["uses"] = entry.get("uses", 0) + len(new_posts)
             if tag_rate >= mean_rate:
                 entry["wins"] = entry.get("wins", 0) + 1
                 entry["weight"] = round(min(2.0, entry.get("weight", 1.0) + 0.1), 2)
@@ -149,8 +186,8 @@ def learn_tags(rows: list, apply: bool):
             entry["learned_at"] = datetime.utcnow().isoformat() + "Z"
 
     promoted = demoted = 0
-    update_tag_list(data["broad"], "broad")
-    update_tag_list(data["niche"], "niche")
+    update_tag_list(data["broad"])
+    update_tag_list(data["niche"])
 
     to_archive = []
     for key in ("broad", "niche"):
@@ -159,6 +196,7 @@ def learn_tags(rows: list, apply: bool):
             data[key].remove(e)
             to_archive.append(e)
     data.setdefault("archive", []).extend(to_archive)
+    remember_rows(data, pending)
     data["learned_at"] = datetime.utcnow().isoformat() + "Z"
     save_json(path, data, apply)
     print(f"tags: promoted={promoted} demoted={demoted} archived={len(to_archive)} (n={n}, mean_rate={mean_rate:.2f}%)")
@@ -189,7 +227,7 @@ def learn_rubric(rows: list, apply: bool):
 
 def status(apply: bool):
     print("=== dev-to self-improvement status ===")
-    rows = read_log()
+    rows = audited_rows(read_log())
     print(f"Audited posts in log: {len(rows)}")
     if rows:
         rates = [to_pct(r.get("engagement_rate", "0")) for r in rows if r.get("engagement_rate")]
