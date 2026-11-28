@@ -16,47 +16,52 @@ dev-learn.py audit --apply  <--  /dev-audit  <--  analytics + ~/.claude/devto/lo
 
 ## Install
 
-### OpenCode (macOS/Linux)
+### Skills CLI (recommended)
+
+Install directly from GitHub; no npm package for `dev-skills` is needed:
+
+```bash
+npx skills add naheel0/dev-skills
+```
+
+Use the CLI options/prompts to choose your agent and installation scope. To install selected skills, add `--skill` flags, for example:
+
+```bash
+npx skills add naheel0/dev-skills --skill dev-post --skill dev-learn
+```
+
+The `dev-learn` helper script is included inside that skill. Its default data path is the parent skills directory, so the script works from the CLI's installed skill folder.
+
+### Manual install (macOS/Linux)
+
+OpenCode:
 
 ```bash
 git clone https://github.com/naheel0/dev-skills.git
 mkdir -p ~/.config/opencode/skills
-cp -r dev-skills/dev-* ~/.config/opencode/skills/
+cp -r dev-skills/skills/dev-* ~/.config/opencode/skills/
 cp dev-skills/dev-learn.py ~/.config/opencode/skills/
 ```
 
-### Claude Code (macOS/Linux)
+Claude Code:
 
 ```bash
 git clone https://github.com/naheel0/dev-skills.git
 mkdir -p ~/.claude/skills
-cp -r dev-skills/dev-* ~/.claude/skills/
+cp -r dev-skills/skills/dev-* ~/.claude/skills/
 cp dev-skills/dev-learn.py ~/.claude/skills/
 ```
 
-When running `dev-learn.py` with Claude Code, set its skills directory:
+### Manual install (Windows PowerShell)
 
-```bash
-DEVTO_SKILLS_DIR=~/.claude/skills python3 ~/.claude/skills/dev-learn.py audit
-```
-
-### Windows PowerShell
-
-Run this from the directory where you want to clone the repo. For Claude Code, change the `$skills` value to `"$HOME\.claude\skills"`:
+Run from the directory where you want to clone the repo. Set `$skills` to `"$HOME\.claude\skills"` for Claude Code instead of the OpenCode path shown here:
 
 ```powershell
 git clone https://github.com/naheel0/dev-skills.git
 $skills = "$HOME\.config\opencode\skills"
 New-Item -ItemType Directory -Force $skills | Out-Null
-Copy-Item -Recurse .\dev-skills\dev-* "$skills\"
+Copy-Item -Recurse .\dev-skills\skills\dev-* "$skills\"
 Copy-Item .\dev-skills\dev-learn.py "$skills\"
-```
-
-For Claude Code, run the script like this in PowerShell:
-
-```powershell
-$env:DEVTO_SKILLS_DIR = "$HOME\.claude\skills"
-python "$HOME\.claude\skills\dev-learn.py" audit
 ```
 
 ## Skills
@@ -104,12 +109,12 @@ After a post has collected data:
 
 ```bash
 /dev-audit                                              # find what worked
-python3 ~/.config/opencode/skills/dev-learn.py audit    # dry-run: show proposed changes
-python3 ~/.config/opencode/skills/dev-learn.py audit --apply
+python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit    # dry-run
+python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit --apply
 /dev-post                                               # next draft uses the new weights
 ```
 
-For Claude Code and Windows PowerShell commands, see [`dev-learn/SKILL.md`](dev-learn/SKILL.md). `dev-learn.py` never deletes a formula or tag — it moves zero-weight entries to `archive`. Slop words in `dev-human/slop.json` remain unchanged for manual review.
+For Claude Code and Windows PowerShell commands, see [`dev-learn/SKILL.md`](skills/dev-learn/SKILL.md). `dev-learn.py` never deletes a formula or tag — it moves zero-weight entries to `archive`. Slop words in `dev-human/slop.json` remain unchanged for manual review.
 
 ## Run the check
 

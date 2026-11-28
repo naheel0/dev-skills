@@ -2,13 +2,16 @@ import contextlib
 import importlib.util
 import io
 import json
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 
 SPEC = importlib.util.spec_from_file_location(
-    "dev_learn", Path(__file__).with_name("dev-learn.py")
+    "dev_learn", Path(__file__).parent / "skills" / "dev-learn" / "dev-learn.py"
 )
 dev_learn = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(dev_learn)
@@ -90,6 +93,45 @@ class LearnTests(unittest.TestCase):
         self.assertEqual(tag["weight"], 1.2)
         self.assertEqual(tag["uses"], 11)
         self.assertEqual(tag["wins"], 2)
+
+
+class SkillsCliPackagingTests(unittest.TestCase):
+    def test_cli_discovers_all_skills_and_the_helper_script_is_packaged(self):
+        root = Path(__file__).parent
+        skill_dirs = {path.parent.name for path in (root / "skills").glob("*/SKILL.md")}
+        self.assertEqual(skill_dirs, {
+            "dev-audit", "dev-comment", "dev-human", "dev-learn",
+            "dev-post", "dev-profile", "dev-repurpose",
+        })
+        self.assertTrue((root / "skills" / "dev-learn" / "dev-learn.py").is_file())
+        self.assertEqual(dev_learn.default_skills_dir(), root / "skills")
+        self.assertIn("npx skills add naheel0/dev-skills", (root / "README.md").read_text(encoding="utf-8"))
+
+    def test_legacy_script_entrypoint_remains_available(self):
+        root = Path(__file__).parent
+        result = subprocess.run(
+            [sys.executable, str(root / "dev-learn.py"), "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("self-improvement learn() script", result.stdout)
+
+    def test_legacy_launcher_works_after_manual_install(self):
+        root = Path(__file__).parent
+        with tempfile.TemporaryDirectory() as temp_dir:
+            install = Path(temp_dir)
+            shutil.copyfile(root / "dev-learn.py", install / "dev-learn.py")
+            shutil.copytree(root / "skills" / "dev-learn", install / "dev-learn")
+            result = subprocess.run(
+                [sys.executable, str(install / "dev-learn.py"), "--help"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("self-improvement learn() script", result.stdout)
 
 
 if __name__ == "__main__":

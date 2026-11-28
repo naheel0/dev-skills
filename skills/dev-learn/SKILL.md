@@ -18,26 +18,33 @@ After `/dev-audit` has filled `engagement_rate` for at least 10 posts. Rows with
 
 ## Run it
 
+Run the script from the installed `dev-learn` skill directory. Common global paths:
+
 OpenCode (macOS/Linux):
 
 ```bash
-python3 ~/.config/opencode/skills/dev-learn.py audit           # dry-run
-python3 ~/.config/opencode/skills/dev-learn.py audit --apply    # apply once
+python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit          # dry-run
+python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit --apply   # apply once
 ```
 
 Claude Code (macOS/Linux):
 
 ```bash
-DEVTO_SKILLS_DIR=~/.claude/skills python3 ~/.claude/skills/dev-learn.py audit
-DEVTO_SKILLS_DIR=~/.claude/skills python3 ~/.claude/skills/dev-learn.py audit --apply
+python3 ~/.claude/skills/dev-learn/dev-learn.py audit
+python3 ~/.claude/skills/dev-learn/dev-learn.py audit --apply
 ```
 
-Claude Code (Windows PowerShell):
+Skills CLI project install:
+
+```bash
+python3 .agents/skills/dev-learn/dev-learn.py audit
+```
+
+Windows PowerShell (change `.config\\opencode\\skills` to `.claude\\skills` for Claude Code):
 
 ```powershell
-$env:DEVTO_SKILLS_DIR = "$HOME\\.claude\\skills"
-python "$HOME\\.claude\\skills\\dev-learn.py" audit
-python "$HOME\\.claude\\skills\\dev-learn.py" audit --apply
+python "$HOME\\.config\\opencode\\skills\\dev-learn\\dev-learn.py" audit
+python "$HOME\\.config\\opencode\\skills\\dev-learn\\dev-learn.py" audit --apply
 ```
 
 `status` is an alias for `audit` if you only want the current weights.

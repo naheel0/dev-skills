@@ -105,7 +105,7 @@ user's behalf, and do not tell a user their text is undetectable.
 `slop.json` does **not** auto-expand — slop words are voice-specific. After
 several `humanize.py --report` runs, note which slop words keep reappearing.
 Add them manually to `slop.json` replacements, or remove words the user
-consistently re-adds. Run `dev-learn.py status` to review current coverage.
+consistently re-adds. Run the packaged `dev-learn.py status` script to review current coverage.
 
 ## dev.to-specific notes
 

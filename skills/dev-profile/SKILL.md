@@ -30,10 +30,11 @@ full marks looks like. Score every item, show the table, and give the total.
 Be honest - most profiles land in the 30s and 50s on the first pass.
 
 Each rubric item carries a `weight` (starts at 1.0) in `rubric.json`.
-After auditing ≥10 profiles, run `dev-learn.py audit --apply` to review
-which items users actually fix vs skip. Re-weight manually based on that
-data — the script flags items but does not auto-reweight (follower-growth
-correlation requires more data than log.md currently captures).
+After auditing ≥10 profiles, run the `dev-learn.py audit --apply` script from
+the installed `dev-learn` skill directory to review which items users actually
+fix vs skip. Re-weight manually based on that data — the script flags items but
+does not auto-reweight (follower-growth correlation requires more data than
+log.md currently captures).
 
 ```
 PROFILE SCORE  47/100

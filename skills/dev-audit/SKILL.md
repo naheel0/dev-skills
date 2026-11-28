@@ -104,7 +104,7 @@ the user's own evidence rather than on defaults.
 
 ## Self-improvement: learn()
 
-After every audit, run `python3 ~/.config/opencode/skills/dev-learn.py audit --apply`.
+After every audit, run `python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit --apply`.
 This reads `~/.claude/devto/log.md`, computes per-post engagement metrics, and:
 
 - **dev-post**: promotes title formulas and tags in the top-5 engagement rate
