@@ -14,14 +14,30 @@ Turns what `/dev-audit` found into weights the next `/dev-post` draft actually u
 
 ## When to run
 
-After `/dev-audit` has filled `engagement_rate` for the logged posts. The script
-needs at least 10 audited posts; below that it reports the count and changes nothing.
+After `/dev-audit` has filled `engagement_rate` for at least 10 posts. Rows without a valid engagement rate do not count. Each post is applied once; rerunning the same log will not increase weights again.
 
 ## Run it
 
+OpenCode (macOS/Linux):
+
 ```bash
-python3 ~/.config/opencode/skills/dev-learn.py audit           # dry-run: show proposed changes
-python3 ~/.config/opencode/skills/dev-learn.py audit --apply    # write them
+python3 ~/.config/opencode/skills/dev-learn.py audit           # dry-run
+python3 ~/.config/opencode/skills/dev-learn.py audit --apply    # apply once
+```
+
+Claude Code (macOS/Linux):
+
+```bash
+DEVTO_SKILLS_DIR=~/.claude/skills python3 ~/.claude/skills/dev-learn.py audit
+DEVTO_SKILLS_DIR=~/.claude/skills python3 ~/.claude/skills/dev-learn.py audit --apply
+```
+
+Claude Code (Windows PowerShell):
+
+```powershell
+$env:DEVTO_SKILLS_DIR = "$HOME\\.claude\\skills"
+python "$HOME\\.claude\\skills\\dev-learn.py" audit
+python "$HOME\\.claude\\skills\\dev-learn.py" audit --apply
 ```
 
 `status` is an alias for `audit` if you only want the current weights.

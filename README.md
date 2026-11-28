@@ -16,17 +16,47 @@ dev-learn.py audit --apply  <--  /dev-audit  <--  analytics + ~/.claude/devto/lo
 
 ## Install
 
+### OpenCode (macOS/Linux)
+
 ```bash
 git clone https://github.com/naheel0/dev-skills.git
-cp -r dev-skills/dev-* ~/.config/opencode/skills/     # OpenCode
-cp -r dev-skills/dev-* ~/.claude/skills/              # Claude Code
+mkdir -p ~/.config/opencode/skills
+cp -r dev-skills/dev-* ~/.config/opencode/skills/
 cp dev-skills/dev-learn.py ~/.config/opencode/skills/
 ```
 
-If you install somewhere other than `~/.config/opencode/skills`, set the path so `dev-learn.py` knows where the skills live:
+### Claude Code (macOS/Linux)
 
 ```bash
-export DEVTO_SKILLS_DIR=~/.claude/skills
+git clone https://github.com/naheel0/dev-skills.git
+mkdir -p ~/.claude/skills
+cp -r dev-skills/dev-* ~/.claude/skills/
+cp dev-skills/dev-learn.py ~/.claude/skills/
+```
+
+When running `dev-learn.py` with Claude Code, set its skills directory:
+
+```bash
+DEVTO_SKILLS_DIR=~/.claude/skills python3 ~/.claude/skills/dev-learn.py audit
+```
+
+### Windows PowerShell
+
+Run this from the directory where you want to clone the repo. For Claude Code, change the `$skills` value to `"$HOME\.claude\skills"`:
+
+```powershell
+git clone https://github.com/naheel0/dev-skills.git
+$skills = "$HOME\.config\opencode\skills"
+New-Item -ItemType Directory -Force $skills | Out-Null
+Copy-Item -Recurse .\dev-skills\dev-* "$skills\"
+Copy-Item .\dev-skills\dev-learn.py "$skills\"
+```
+
+For Claude Code, run the script like this in PowerShell:
+
+```powershell
+$env:DEVTO_SKILLS_DIR = "$HOME\.claude\skills"
+python "$HOME\.claude\skills\dev-learn.py" audit
 ```
 
 ## Skills
@@ -43,10 +73,16 @@ export DEVTO_SKILLS_DIR=~/.claude/skills
 
 ## First-time setup
 
-Create `~/.claude/devto/`:
+Both agents use `~/.claude/devto/` for the voice profile and post log. Create it if needed:
 
 ```bash
 mkdir -p ~/.claude/devto
+```
+
+Windows PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.claude\devto" | Out-Null
 ```
 
 **`voice.md`** — your voice profile. `/dev-post` will ask for three of your own past posts and write this file if it does not exist. Do not skip it; a draft in the wrong voice is worse than no draft.
@@ -60,7 +96,7 @@ mkdir -p ~/.claude/devto
 |------|-------|------------|------|-------|-----------|--------|-----------|-----------------|---------------|----------------|-------------|------------|------------|
 ```
 
-`/dev-post` appends the date, title, formula, tags, and metadata. `/dev-audit` fills in the engagement metrics later. `dev-learn.py` will not change any weights until at least 10 posts are audited.
+`/dev-post` appends the date, title, formula, tags, and metadata. `/dev-audit` fills in the engagement metrics later. `dev-learn.py` counts only posts with a valid engagement rate toward the 10-post minimum. Each post is applied once, so rerunning the same log will not increase weights again.
 
 ## The learning loop
 
@@ -73,7 +109,13 @@ python3 ~/.config/opencode/skills/dev-learn.py audit --apply
 /dev-post                                               # next draft uses the new weights
 ```
 
-`dev-learn.py` never deletes a formula or tag — it drops the weight to 0 and moves it to `archive`. Slop words in `dev-human/slop.json` are left alone; they are voice-specific and need your review.
+For Claude Code and Windows PowerShell commands, see [`dev-learn/SKILL.md`](dev-learn/SKILL.md). `dev-learn.py` never deletes a formula or tag — it moves zero-weight entries to `archive`. Slop words in `dev-human/slop.json` remain unchanged for manual review.
+
+## Run the check
+
+```bash
+python -m unittest -v test_dev_learn
+```
 
 ## License
 
