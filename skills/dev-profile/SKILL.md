@@ -1,5 +1,6 @@
 ---
 name: dev-profile
+license: MIT
 description: >-
   Score a dev.to profile out of 100 against a 13-part rubric and rewrite the
   parts that lose points - bio, avatar, currently-hacking-on, available-for,
@@ -30,11 +31,11 @@ full marks looks like. Score every item, show the table, and give the total.
 Be honest - most profiles land in the 30s and 50s on the first pass.
 
 Each rubric item carries a `weight` (starts at 1.0) in `rubric.json`.
-After auditing ≥10 profiles, run the `dev-learn.py audit --apply` script from
-the installed `dev-learn` skill directory to review which items users actually
-fix vs skip. Re-weight manually based on that data — the script flags items but
-does not auto-reweight (follower-growth correlation requires more data than
-log.md currently captures).
+After auditing 10 or more profiles, the `dev-learn` script's dry-run review
+flags which items users actually fix vs skip. Re-weight manually based on that
+data — the script flags items but does not auto-reweight (follower-growth
+correlation requires more data than log.md currently captures). Show the user
+the flags and let them decide what changes; do not run `--apply` unprompted.
 
 ```
 PROFILE SCORE  47/100
@@ -125,7 +126,7 @@ dev.to profiles are Google-indexable:
 
 Tips: keyword-rich bio, photo, location, work, website, GitHub/Twitter links
 (sameAs), skills/languages, GitHub repos, org memberships, publish quality
-posts with relevant popular tags (4 slots), engage in comments, follow
+posts with relevant popular tags (up to 4), engage in comments, follow
 relevant tags/users.
 
 ## Nothing is saved to dev.to by this skill

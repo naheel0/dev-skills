@@ -1,0 +1,7 @@
+# Keep the working tree identical on every platform. Without this, git rewrites
+# every edited file to CRLF on Windows and warns on each checkout.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.gif binary

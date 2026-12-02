@@ -9,6 +9,7 @@ Reads ~/.claude/devto/log.md, computes per-post metrics, and updates:
   - dev-profile/rubric.json        (re-weight rubric items)
 
 Usage:
+    python3 dev-learn.py fetch   # pull metrics from the dev.to API into log.md
     python3 dev-learn.py audit   # after dev-audit has been run
     python3 dev-learn.py status  # show current weights
 
@@ -16,6 +17,7 @@ Safety:
   - Requires >= min_sample (10) audited posts before any promote/demote.
   - Proposes changes; does not write unless --apply is passed.
   - Never deletes formulas/tags/items; demotes weight to 0 and archives.
+  - fetch never overwrites a metric you already filled in by hand.
 """
 
 import hashlib
@@ -23,7 +25,11 @@ import json
 import os
 import re
 import sys
-from datetime import datetime
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 # ponytail: env override so the published copy works when installed to another host's skills dir
@@ -37,6 +43,12 @@ SKILLS = Path(
 DEVTO = Path.home() / ".claude" / "devto"
 LOG = DEVTO / "log.md"
 MIN_SAMPLE = 10
+API = "https://dev.to/api"
+# Forem's rack_attack limits keyed GETs to 4/second AND 40/minute
+# (api_key_throttle, api_key_throttle_per_minute). The per-minute cap binds:
+# 60s / 40 = 1.5s per call, so 1.6s keeps a margin under both.
+API_DELAY = 1.6
+RATE_LIMIT_RETRIES = 3
 
 
 def fail(msg: str):
@@ -98,6 +110,195 @@ def to_pct(val: str) -> float:
     return float(val.replace("%", "").strip())
 
 
+def api_get(path: str, params=None, required: bool = True, retries: int = 0):
+    """GET a dev.to API path. Returns None instead of exiting when not required.
+
+    Retries HTTP 429 up to RATE_LIMIT_RETRIES times, honouring Retry-After, so a
+    long fetch does not lose the rows it already collected.
+    """
+    key = os.environ.get("DEVTO_API_KEY", "").strip()
+    url = API + path
+    if params:
+        url += "?" + urllib.parse.urlencode(params)
+    request = urllib.request.Request(
+        url,
+        headers={
+            "api-key": key,
+            "accept": "application/vnd.forem.api-v1+json",
+            "User-Agent": "dev-learn",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        if error.code == 429 and retries < RATE_LIMIT_RETRIES:
+            wait = int(error.headers.get("Retry-After") or 5 * (retries + 1))
+            print(f"  rate limited on {path}; waiting {wait}s "
+                  f"(dev.to allows 40 keyed GETs/minute)")
+            time.sleep(wait)
+            return api_get(path, params, required, retries + 1)
+        body = error.read().decode("utf-8", "replace")[:200]
+        message = f"GET {path} -> HTTP {error.code}: {body}"
+        if required:
+            fail(message)
+        print(f"  warning: {message}")
+        return None
+    except urllib.error.URLError as error:
+        message = f"GET {path} -> {error.reason}"
+        if required:
+            fail(message)
+        print(f"  warning: {message}")
+        return None
+
+
+def normalize_title(value) -> str:
+    """Lowercase, drop a leading '#12 Comparison -' label, collapse punctuation."""
+    text = str(value or "").lower()
+    text = re.sub(r"^#\d+\s+\w+\s*[\u00b7:\-]\s*", "", text)
+    text = re.sub(r"[^a-z0-9]+", " ", text)
+    return " ".join(text.split())
+
+
+def find_article(row: dict, articles: list):
+    """Match a log row to an API article by canonical URL, then by title."""
+    canonical = str(row.get("canonical", "")).strip().rstrip("/")
+    if canonical:
+        for article in articles:
+            for key in ("url", "canonical_url"):
+                if str(article.get(key, "")).strip().rstrip("/") == canonical:
+                    return article
+    target = normalize_title(row.get("title", ""))
+    if not target:
+        return None
+    for article in articles:
+        if normalize_title(article.get("title", "")) == target:
+            return article
+    for article in articles:
+        candidate = normalize_title(article.get("title", ""))
+        if candidate and (candidate in target or target in candidate):
+            return article
+    return None
+
+
+def compute_metrics(reactions: int, comments: int, views: int, followers: int = 0):
+    """Return the log.md metric cells for one post, or None if views are unusable."""
+    if views <= 0:
+        return None
+    engagement = (reactions + comments) / views * 100
+    ratio = (comments / reactions * 100) if reactions else 0.0
+    metrics = {
+        "engagement_rate": f"{engagement:.1f}%",
+        "comment_ratio": f"{ratio:.1f}%",
+        "views": views,
+        "reactions": reactions,
+        "comments": comments,
+    }
+    # GET /api/users/me exposes followers_count, so reach multiple is fillable.
+    # ponytail: single snapshot, not the follower count on the day of publication
+    # - use analytics/historical if that ever matters.
+    if followers > 0:
+        metrics["reach_multiple"] = f"{views / followers:.1f}x"
+    return metrics
+
+
+def rewrite_log(updates: dict, apply: bool):
+    """Write metric cells into log.md, leaving every other cell and line untouched."""
+    lines = LOG.read_text(encoding="utf-8").splitlines()
+    header_index = None
+    data_indices = []
+    for index, line in enumerate(lines):
+        if line.startswith("|") and "------" not in line:
+            if header_index is None:
+                header_index = index
+            else:
+                data_indices.append(index)
+    if header_index is None:
+        fail(f"No markdown table found in {LOG}.")
+    columns = [c.strip() for c in lines[header_index].strip("|").split("|")]
+    for row_index, values in updates.items():
+        line_index = data_indices[row_index]
+        cells = [c.strip() for c in lines[line_index].strip("|").split("|")]
+        for column, value in values.items():
+            if column in columns and not cells[columns.index(column)]:
+                cells[columns.index(column)] = value
+        lines[line_index] = "| " + " | ".join(cells) + " |"
+    if apply:
+        LOG.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print(f"  updated {LOG}")
+    else:
+        print(f"  (dry-run) would update {LOG}")
+
+
+def fetch(apply: bool):
+    if not os.environ.get("DEVTO_API_KEY", "").strip():
+        fail("DEVTO_API_KEY is not set. Create one at https://dev.to/settings/extensions, "
+             "set it in your environment, then rerun.")
+    rows = read_log()
+    if not rows:
+        fail(f"No posts in {LOG}. Run /dev-post first.")
+
+    print("Fetching published articles from dev.to...")
+    articles = api_get("/articles/me/published", {"per_page": 1000})
+    if not isinstance(articles, list) or not articles:
+        fail("No published articles returned. Check DEVTO_API_KEY and that you have published posts.")
+
+    # One call, reused for every row. good_standing_followers_count excludes
+    # suspended accounts and is cached server-side for 24h.
+    followers = 0
+    me = api_get("/users/me", required=False) or {}
+    if isinstance(me, dict):
+        followers = int(me.get("followers_count") or 0)
+    if followers:
+        print(f"followers: {followers} (used for reach_multiple)")
+    else:
+        print("followers unavailable - reach_multiple will be left blank")
+    time.sleep(API_DELAY)
+
+    updates = {}
+    skipped = 0
+    unmatched = []
+    views_by_article = {}
+    for index, row in enumerate(rows):
+        if str(row.get("engagement_rate", "")).strip():
+            skipped += 1
+            continue
+        article = find_article(row, articles)
+        if not article:
+            unmatched.append(row.get("title") or row.get("date") or f"row {index + 1}")
+            continue
+        article_id = article.get("id")
+        if article_id not in views_by_article:
+            totals = api_get("/analytics/totals", {"article_id": article_id})
+            views_by_article[article_id] = int(
+                (totals or {}).get("page_views", {}).get("total") or 0
+            )
+            time.sleep(API_DELAY)
+        metrics = compute_metrics(
+            int(article.get("public_reactions_count") or 0),
+            int(article.get("comments_count") or 0),
+            views_by_article[article_id],
+            followers,
+        )
+        if not metrics:
+            unmatched.append(f"{row.get('title')} (no views yet)")
+            continue
+        updates[index] = metrics
+        reach = f", {metrics['reach_multiple']} reach" if "reach_multiple" in metrics else ""
+        print(f"  {row.get('title')}: {metrics['engagement_rate']} "
+              f"({metrics['views']} views, {metrics['reactions']} reactions, "
+              f"{metrics['comments']} comments{reach})")
+
+    if skipped:
+        print(f"skipped {skipped} row(s) that already have an engagement_rate")
+    for title in unmatched:
+        print(f"no API match for: {title}")
+    if not updates:
+        print("Nothing to update.")
+        return
+    rewrite_log(updates, apply)
+
+
 def load_json(path: Path):
     if not path.exists():
         fail(f"Missing config: {path}")
@@ -143,7 +344,7 @@ def learn_formulas(rows: list, apply: bool):
         elif f_rate <= mean_rate * 0.5:
             f["weight"] = round(max(0.0, f.get("weight", 1.0) - 0.1), 2)
             demoted += 1
-        f["learned_at"] = datetime.utcnow().isoformat() + "Z"
+        f["learned_at"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
     to_archive = [f for f in data["formulas"] if f.get("weight", 1.0) <= 0.0]
     for f in to_archive:
@@ -151,7 +352,7 @@ def learn_formulas(rows: list, apply: bool):
         data.setdefault("archive", []).append(f)
 
     remember_rows(data, pending)
-    data["learned_at"] = datetime.utcnow().isoformat() + "Z"
+    data["learned_at"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     save_json(path, data, apply)
     print(f"formulas: promoted={promoted} demoted={demoted} archived={len(to_archive)} (n={n}, mean_rate={mean_rate:.2f}%)")
 
@@ -189,7 +390,7 @@ def learn_tags(rows: list, apply: bool):
             elif tag_rate <= mean_rate * 0.5:
                 entry["weight"] = round(max(0.0, entry.get("weight", 1.0) - 0.1), 2)
                 demoted += 1
-            entry["learned_at"] = datetime.utcnow().isoformat() + "Z"
+            entry["learned_at"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
     promoted = demoted = 0
     update_tag_list(data["broad"])
@@ -203,7 +404,7 @@ def learn_tags(rows: list, apply: bool):
             to_archive.append(e)
     data.setdefault("archive", []).extend(to_archive)
     remember_rows(data, pending)
-    data["learned_at"] = datetime.utcnow().isoformat() + "Z"
+    data["learned_at"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     save_json(path, data, apply)
     print(f"tags: promoted={promoted} demoted={demoted} archived={len(to_archive)} (n={n}, mean_rate={mean_rate:.2f}%)")
 
@@ -259,8 +460,10 @@ def main():
         status(apply)
     elif cmd == "audit":
         status(apply)
+    elif cmd == "fetch":
+        fetch(apply)
     else:
-        fail(f"Unknown command: {cmd}. Use 'status' or 'audit'.")
+        fail(f"Unknown command: {cmd}. Use 'fetch', 'status' or 'audit'.")
 
     if not apply:
         print("\nDry-run complete. Re-run with --apply to write changes.")

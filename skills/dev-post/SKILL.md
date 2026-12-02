@@ -1,5 +1,6 @@
 ---
 name: dev-post
+license: MIT
 description: >-
   Turn one raw idea into a dev.to article that sounds like you. Produces three
   title options, one full draft, and a copy-ready block. Never publishes
@@ -11,8 +12,8 @@ description: >-
 
 Turns one raw idea into a dev.to article that sounds like the person who wrote
 it. Optimized for dev.to's audience (beginner–intermediate web/dev tech),
-feed ranking (reactions + comment count + comment likes), and syndication
-best practices (canonical URL, cover image, tags).
+feed ranking (reactions, then comments), and syndication best practices
+(canonical URL, cover image, tags, meta description).
 
 ## Before you write
 
@@ -33,7 +34,8 @@ best practices (canonical URL, cover image, tags).
 
 ## The shape
 
-dev.to rewards dwell time, reactions, and comments, in that order. So:
+dev.to's score adds reactions at 300x and comments at 3x. Reactions are the
+dominant term; comments matter but cannot carry a post alone. So:
 
 ```
 Line 1     the title. Alone. <10 words, keyword + optional number.
@@ -44,13 +46,14 @@ Code       fenced markdown blocks for snippets; every block needs context.
 Cover      1000×420 absolute URL. Strongly recommended; maximizes feed CTR.
 CTA        one closing sentence: one specific question or one instruction.
            Never both.
-Tags       exactly 4, comma-separated, mixed broad + niche.
+Tags       up to 4, comma-separated, mixed broad + niche.
 ```
 
 Length: 800–2,500 words is the working range. Under 400 reads as a note,
 not an article. Over 3,000 needs to earn every line.
 
-- **Read time**: dev.to auto-computes `reading_time_minutes` (~260 wpm).
+- **Read time**: dev.to computes `reading_time_minutes` at **275 wpm**
+  (`MarkdownProcessor::ReadingTime::WORDS_READ_PER_MINUTE`).
   Sweet spot for reach: 1–3 min reads. Sweet spot for depth: 4–7 min reads.
 - **Half-life**: most views land in the first week; median post half-life is
   ~4 days. Optimize for the first 7 days, not forever.
@@ -67,7 +70,8 @@ ship and why, in one sentence.
 **3. Humanize it.** Run the draft through `/dev-human` before showing it.
 Every article from this skill ships humanized.
 
-**4. Pick tags.** Exactly 4 tags from `tag-suggestions.json`. Mix 2–3 broad
+**4. Pick tags.** Up to 4 tags from `tag-suggestions.json` — 4 is the max,
+not a quota; 3 is valid. Mix 2–3 broad
 (#javascript, #webdev, #beginners, #tutorial, #programming) + 1–2 niche
 (#react, #deno, #a11y, #graphql, #mcp). Flag `{{cover image URL}}` if missing.
 
@@ -80,6 +84,7 @@ POST READY
 title:     #17 Build X in N Steps
 length:    1,240 words · ~5 min read
 humanizer: 6 artefacts stripped, human score 86 PASS
+description: one ~150-char summary — dev.to uses it as the meta description
 tags:      javascript, webdev, tutorial, react
 cover:     {{cover image URL}}
 canonical: {{canonical URL or none}}
@@ -91,15 +96,21 @@ Reply "yes" to log it, or tell me what to change.
 ```
 
 **6. Never publish automatically.** This skill produces text. The user posts
-it manually into dev.to, OR if `DEVTO_API_KEY` is present in `~/.env`, the
-skill can offer to publish via `POST https://dev.to/api/articles` with headers
-`api-key: $DEVTO_API_KEY` and `accept: application/vnd.forem.api-v1+json`.
+it manually into dev.to. If the `DEVTO_API_KEY` environment variable is
+already set, you may *offer* to publish via `POST https://dev.to/api/articles`
+with headers `api-key: $DEVTO_API_KEY` and
+`accept: application/vnd.forem.api-v1+json`. Read the variable from the
+environment only - never open, cat, grep or otherwise read a `.env` or any
+other file to find it, and never echo the value back. Publishing requires an
+explicit "yes" for that specific post.
 On "yes", append the post to `~/.claude/devto/log.md` with the date, title,
 formula_id, tags, cover, canonical, series, published, and first line.
 Leave `engagement_rate`, `comment_ratio`, `reach_multiple`, `human_score`,
 and `audit_rank` blank — `/dev-audit` fills those in after the post has
-collected data. Then run `/dev-learn` (`dev-learn.py audit --apply`) to
-promote winning formulas/tags and demote losing ones.
+collected data. Once ten posts are audited, tell the user they can run the
+`dev-learn` skill to re-weight formulas and tags. Do not run it for them,
+and never run `dev-learn.py audit --apply` on your own initiative: it
+rewrites files, so the user decides when that happens.
 
 ## Rules that make the difference
 
@@ -110,12 +121,23 @@ promote winning formulas/tags and demote losing ones.
   question has to be one only this article could ask.
 - **Four tags maximum**, comma-separated, lowercase slugs (no spaces).
   Tags with spaces → 422 Unprocessable Entity.
+- **Use a flare tag when it fits.** dev.to's 13 flare tags get their own feed
+  lanes: `#ama`, `#anonymous`, `#challenge`, `#discuss`, `#explainlikeimfive`,
+  `#healthydebate`, `#help`, `#jokes`, `#news`, `#showdev`, `#techtalks`,
+  `#todayilearned`, `#watercooler`. `#help` prioritizes posts under 12h old
+  with 5 or fewer comments. At most one — it is a distribution slot, not an
+  extra keyword.
+- **Set the meta description yourself.** When `description:` is blank, dev.to
+  truncates your body to 104 characters, mid-sentence, and that is what search
+  results show. Write ~150 chars of summary.
 - **Cover image must be an absolute URL.** Local paths break.
 - **Canonical URL goes on the dev.to copy, not the source.** If cross-posting
   from a personal blog, set `canonical_url` on the dev.to article pointing back
   to the original. Let the original index first.
-- **AI disclosure.** If AI assisted the draft, add `#ABotWroteThis` tag or an
-  in-article disclosure statement per dev.to's AI guidelines. Do not publish
+- **AI disclosure is a native field, not a hashtag.** dev.to stores
+  `ai_disclosure_level` on the article. Valid values: `no_ai`, `some_ai`,
+  `fully_autonomous`, `not_disclosed`. If AI drafted or wrote it, the honest
+  value is `some_ai` or `fully_autonomous` — not `no_ai`. Do not publish
   AI-generated educational content the human didn't already understand.
 - **No promotional backlinks.** dev.to bans posts whose main purpose is SEO
   backlinks (except personal blog or company blog posted under that company's
@@ -150,10 +172,11 @@ because I was formatting by hand.
 What's one repetitive task in your workflow you'd automate first?
 
 ---
+description: How one script cut proposal writing from 5 hours to 20 minutes.
 tags: javascript, automation, productivity, webdev
 cover_image: https://example.com/cover.png
 canonical_url: https://yourblog.com/proposal-automation
-ai_disclosure_level: no_ai
+ai_disclosure_level: some_ai
 ```
 
 POST READY

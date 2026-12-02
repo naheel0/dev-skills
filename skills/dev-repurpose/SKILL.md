@@ -1,5 +1,6 @@
 ---
 name: dev-repurpose
+license: MIT
 description: >-
   Turn one long asset (blog post, docs, newsletter, transcript, client call)
   into a dev.to article with canonical URL back to the source. Produces title
@@ -35,9 +36,10 @@ Body         Adapted for dev.to: H2/H3, short paragraphs, code blocks,
              cover image, CTA/question at end. Not a verbatim copy — rewrite
              the intro for dev.to's audience.
 Cover        1000×420 absolute URL (new cover, not source's).
-Tags         exactly 4, mixed broad + niche.
+Tags         up to 4 (4 is the max, not a quota), mixed broad + niche.
 Canonical    canonical_url = source URL. Set on dev.to copy, not source.
-AI disclosure| if AI assisted, add #ABotWroteThis or in-article statement.
+Description  ~150 chars meta description; dev.to cuts your body to 104 otherwise.
+AI disclosure| native field: no_ai | some_ai | fully_autonomous | not_disclosed.
 ```
 
 ## Cross-posting flow (recommended)
@@ -57,7 +59,7 @@ takeaways.
 **3. Draft the dev.to adaptation.** Not a copy — rewrite for dev.to's
 beginner–intermediate audience.
 **4. Humanize.** Run through `/dev-human`.
-**5. Tags.** Exactly 4 from `tag-suggestions.json`.
+**5. Tags.** Up to 4 from `tag-suggestions.json` (4 is the max, not a quota).
 **6. Print the block.** Copy-ready, with `canonical_url` in front matter or
 gear icon. Then:
 
@@ -66,6 +68,7 @@ POST READY
 title:     #12 Comparison · Adapted title
 length:    1,100 words · ~4 min read
 humanizer: 5 artefacts stripped, human score 84 PASS
+description: one ~150-char meta description for the syndicated copy
 tags:      javascript, webdev, tutorial, react
 cover:     {{cover image URL}}
 canonical: https://yourblog.com/original-post

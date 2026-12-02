@@ -1,5 +1,7 @@
 ---
 name: dev-human
+license: MIT
+compatibility: Requires Python 3.9+ for detect.py and humanize.py.
 description: >-
   Strip the machine fingerprint out of any dev.to draft - em dashes, AI slop
   words, invisible watermark characters - and score it against a five-check
@@ -67,15 +69,21 @@ REVIEW to PASS, and it is the part a script cannot do.
 
 | check | what it measures | machine looks like |
 |---|---|---|
-| BURSTINESS | sentence-length variation | every sentence the same length |
+| BURSTINESS | sentence-length variation (coefficient of variation) | every sentence the same length |
 | SPECIFICITY | numbers, names, concrete markers per 100 words | abstract nouns, no figures |
 | SLOP DENSITY | lexicon hits per 100 words | stock vocabulary |
 | FINGERPRINT | invisible chars, em dashes, curly quotes per 1k chars | typographically perfect |
-| VOICE | contractions, person, structural tells | no contractions, staged reveals |
+| VOICE | contractions and first person, as a share of words | no contractions, no "I", staged reveals |
 
-The verdict weights the mean at 60% and the **weakest single check** at 40%,
-because a detector only needs one signal to fire. PASS needs an overall of
-70+ with no check below 55.
+The verdict is a hard gate, not a weighted average: **PASS needs a mean of 70+
+with no single check below 55**, because a detector only needs one signal to
+fire. REVIEW is mean 55+ with nothing below 40. Everything else is FAIL.
+
+These thresholds are calibrated against 38 live dev.to articles, so ordinary
+human writing should land at PASS. If a plainly human draft FAILs, the check to
+suspect is the lowest one - report it rather than telling the user their writing
+is robotic. The usual first fix is a FINGERPRINT failure (em dashes, curly
+quotes): `humanize.py` clears that in one pass.
 
 ## Say this honestly
 
@@ -115,4 +123,5 @@ consistently re-adds. Run the packaged `dev-learn.py status` script to review cu
 - Code blocks are expected on dev.to; they don't count as slop. But every
   code block needs context text before it.
 - YAML front matter (`title`, `tags`, `canonical_url`, `cover_image`,
-  `series`, `ai_disclosure_level`) is structural, not prose — leave it alone.
+  `description`, `series`, `ai_disclosure_level`) is structural, not prose,
+  leave it alone.

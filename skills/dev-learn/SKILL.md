@@ -1,5 +1,7 @@
 ---
 name: dev-learn
+license: MIT
+compatibility: Requires Python 3.9+ and network access to the dev.to API for fetch.
 description: >-
   Close the dev.to feedback loop after an audit - promote winning title
   formulas and tags, demote losers, and feed the updated weights back into
@@ -14,7 +16,33 @@ Turns what `/dev-audit` found into weights the next `/dev-post` draft actually u
 
 ## When to run
 
-After `/dev-audit` has filled `engagement_rate` for at least 10 posts. Rows without a valid engagement rate do not count. Each post is applied once; rerunning the same log will not increase weights again.
+After `engagement_rate` is filled for at least 10 posts - by `/dev-audit` or by
+`dev-learn.py fetch` below. Rows without a valid engagement rate do not count.
+Each post is applied once; rerunning the same log will not increase weights again.
+
+## Fetch the numbers first
+
+Copy-pasting analytics by hand is why the loop never starts. With a dev.to API
+key, `fetch` fills the blank `engagement_rate`, `comment_ratio` and
+`reach_multiple` cells for you:
+
+```bash
+export DEVTO_API_KEY=...        # https://dev.to/settings/extensions
+python3 ~/.config/opencode/skills/dev-learn/dev-learn.py fetch          # dry-run
+python3 ~/.config/opencode/skills/dev-learn/dev-learn.py fetch --apply  # write log.md
+```
+
+It reads `GET /api/articles/me/published` for reactions and comments,
+`GET /api/analytics/totals?article_id=` for views, and `GET /api/users/me` once
+for `followers_count`, then writes only into blank cells - a number you typed by
+hand is never overwritten. It needs one published post and a matching log row
+per post.
+
+`reach_multiple` is views / `followers_count` against **today's** follower
+count, not the count on the day you published. `GET /api/users/me` returns
+`good_standing_followers_count`, which excludes suspended accounts and is cached
+server-side for 24h. Treat it as a rough multiple, and read the caveat in
+`dev-audit` about follower farming before drawing conclusions from it.
 
 ## Run it
 

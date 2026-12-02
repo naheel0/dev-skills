@@ -1,5 +1,6 @@
 ---
 name: dev-comment
+license: MIT
 description: >-
   Write a helpful dev.to comment on someone else's article. Produces three
   angle options, one full comment, and a copy-ready block. Never posts
@@ -9,9 +10,11 @@ description: >-
 # dev-comment
 
 Turns a reading into a dev.to comment that adds concrete value. dev.to
-comments are threaded (max depth then flatten), support Markdown including
-code blocks, and support only the ❤️ reaction on comments. Comment count +
-comment likes feed into the post's "hotness" score.
+comments nest two levels; a reply to a reply that already has children is
+re-parented instead of nesting deeper. They support Markdown including code
+blocks, and support only the ❤️ reaction on comments. A post's article score
+counts each comment, not the likes on it. Comment likes decide which comments
+surface instead.
 
 ## Before you write
 
@@ -33,9 +36,9 @@ Close      one focused question or one thank-you. Never both.
 Tone       warm, concise, evidence-based. Lowercase-casual is fine.
 ```
 
-Length: under 200 words is the working range. dev.to comment threads flatten
-after max depth — to continue, reply to the last comment in the overall
-thread.
+Length: under 200 words is the working range. Threads are two levels deep;
+past that a reply is re-parented to the thread's last descendant, so reply to
+the top-level comment to keep it visible.
 
 ## The loop
 
@@ -71,6 +74,12 @@ manually. On "yes", append to `~/.claude/devto/log.md`.
 
 - **Add concrete value.** Cite sources, share a working snippet, correct with
   specifics, ask a focused follow-up. No "Great post!" drive-bys.
+- **Aim for score ≥ 11.** dev.to only shows a comment in the "top comments"
+  block once its score reaches 11 (tiers at 11 / 8 / 5 / 3). On a busy post
+  anything under 11 is collapsed. Write the comment that earns likes.
+- **Disclose AI natively.** Comments carry their own `ai_disclosure_level`
+  field (`no_ai`, `some_ai`, `fully_autonomous`, `not_disclosed`). Use it
+  instead of a hashtag.
 - **Lead with the point.** Don't bury the lede.
 - **Code blocks for snippets.** Every snippet needs intro context.
 - **Match dev.to's Code of Conduct tone.** Welcoming, respectful, graceful

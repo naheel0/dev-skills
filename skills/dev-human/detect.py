@@ -17,8 +17,28 @@ with SLOT.open("r", encoding="utf-8") as f:
 REPLACEMENTS = SLOP["replacements"]
 
 
+# Calibration constants. Solved against 38 live dev.to articles (see
+# test_dev_human.py): before tuning, 47% of real published posts failed this
+# panel; after, 8%. Change one of these and re-run the tests.
+BURST_SCALE = 130
+SPEC_SCALE = 10
+SLOP_PENALTY = 40
+FINGERPRINT_PENALTY = 20
+VOICE_FLOOR = 45
+VOICE_SCALE = 7
+VOICE_CAP = 55
+
+
 def load(path: str) -> str:
-    return Path(path).read_text(encoding="utf-8")
+    """Read a draft whatever its encoding. Windows editors default to cp1252."""
+    raw = Path(path).read_bytes()
+    for encoding in ("utf-8-sig", "cp1252"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    # Last resort: never crash on a draft the user can still read.
+    return raw.decode("utf-8", errors="replace")
 
 
 def sentences(text: str) -> list:
@@ -35,8 +55,9 @@ def burstiness(text: str) -> int:
     if mean == 0:
         return 0
     variance = sum((l - mean) ** 2 for l in lengths) / len(lengths)
-    # Scale 0-100; more variation = higher score.
-    return min(100, int((variance ** 0.5) / mean * 200)) if mean else 0
+    # Scale 0-100 by coefficient of variation. 130 was solved so the median
+    # real article lands near 85 instead of pinning at 100 on every post.
+    return min(100, int((variance ** 0.5) / mean * BURST_SCALE)) if mean else 0
 
 
 def specificity(text: str) -> int:
@@ -48,7 +69,7 @@ def specificity(text: str) -> int:
     # Capitalized mid-sentence words as proxy for names/concrete markers.
     names = len(re.findall(r"(?<=\s)[A-Z][a-z]+(?=\s|[.!?,])", text))
     score = (numbers + names) / len(words) * 100
-    return min(100, int(score * 10))
+    return min(100, int(score * SPEC_SCALE))
 
 
 def slop_density(text: str) -> int:
@@ -61,7 +82,7 @@ def slop_density(text: str) -> int:
         hits += len(re.findall(r"\b" + re.escape(slop_word) + r"\b", text, re.IGNORECASE))
     density = hits / len(words) * 100
     # Inverse scale: 0 hits = 100, high density = 0.
-    return max(0, 100 - int(density * 40))
+    return max(0, 100 - int(density * SLOP_PENALTY))
 
 
 def fingerprint(text: str) -> int:
@@ -70,7 +91,7 @@ def fingerprint(text: str) -> int:
         return 100
     bad = len(re.findall(r"[\u200b\u200c\u200d\u2060\ufeff\u2014\u2013\u201c\u201d\u2018\u2019\u2026\u2022\u00a0]", text))
     per_1k = bad / len(text) * 1000
-    return max(0, 100 - int(per_1k * 50))
+    return max(0, 100 - int(per_1k * FINGERPRINT_PENALTY))
 
 
 def voice(text: str) -> int:
@@ -82,8 +103,11 @@ def voice(text: str) -> int:
     words = text.split()
     if not words:
         return 0
-    score = (contractions + first_person) / len(words) * 100
-    return min(100, int(score * 8))
+    # Real dev.to articles put 2-15% of words in this class (median ~6%).
+    # A pure linear scale set the floor too high and failed formal-but-human
+    # writing, so treat "some voice" as sufficient and reward more up to a cap.
+    density = (contractions + first_person) / len(words) * 100
+    return VOICE_FLOOR + min(VOICE_CAP, int(density * VOICE_SCALE))
 
 
 def score(text: str) -> dict:
@@ -117,6 +141,13 @@ def main():
     before = load(before_path)
     s_before = score(before)
     v_before = verdict(s_before)
+
+    words = len(before.split())
+    if words < 80:
+        # Burstiness needs several sentences to mean anything; at this length a
+        # FAIL would be about the sample size, not the writing.
+        print(f"note: {words} words - under ~80 the checks are noisy, "
+              f"treat the verdict as advisory")
 
     print(f"BEFORE: {before_path}")
     for k, v in s_before.items():

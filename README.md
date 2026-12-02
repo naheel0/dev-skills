@@ -2,6 +2,8 @@
 
 A set of agent skills for writing dev.to posts in your own voice, auditing what actually worked, and feeding those results into the next draft. Works with OpenCode, Claude Code, and other agents that load `SKILL.md` files.
 
+[![tests](https://github.com/naheel0/dev-skills/actions/workflows/test.yml/badge.svg)](https://github.com/naheel0/dev-skills/actions/workflows/test.yml)
+
 ![Why my AI writer waits 10 posts before learning — the dev-skills learning loop](docs/cover.jpeg)
 
 ## Why
@@ -9,10 +11,19 @@ A set of agent skills for writing dev.to posts in your own voice, auditing what 
 Generic writing advice is a prior. Your own posts are the evidence. These skills close the loop:
 
 ```
-dev-learn.py audit --apply  <--  /dev-audit  <--  analytics + ~/.claude/devto/log.md
-        |  promotes winning formulas/tags, demotes losers
-        +---------------------->  /dev-post's next draft
+log.md --> dev-learn.py fetch --> /dev-audit --> dev-learn.py audit --apply --> /dev-post
+           fills views,          ranks by      promotes winning                next draft
+           reactions, comments,  engagement    formulas and tags,              uses the
+           followers             rate,          demotes losers                 new weights
+                                 not views
 ```
+
+`fetch` needs a dev.to API key; `audit --apply` rewrites weight files, so it runs
+only when you ask for it. Nothing here posts to dev.to on its own.
+
+Every platform claim in these skills — reading speed, tag limits, the reaction
+weighting, comment threading, the analytics endpoints — was taken from the
+Forem source or a live `api/articles` response, not from blog posts about dev.to.
 
 ## Install
 
@@ -70,7 +81,9 @@ Copy-Item .\dev-skills\dev-learn.py "$skills\"
 |---|---|
 | `/dev-post` | Turn one raw idea into a full draft, three title options, and a copy-ready block. Never publishes without your "yes". |
 | `/dev-human` | Strip AI tells from a draft and score it against a human-sounding check. |
-| `/dev-comment` | Write a comment on someone else's post — three angles, one full comment. |
+| `/dev-comment` | Write a comment on someone else's post - three angles, one full comment. |
+| `/dev-reply` | Triage the comments under your own post and draft the replies worth sending. |
+| `/dev-plan` | Build the week: which posts to write, formula and tags for each, when to publish, when to reply. |
 | `/dev-audit` | Post-mortem on your published posts using analytics + `log.md`. Rank by engagement rate, not views. |
 | `/dev-learn` | Apply the audit's findings: promote winning formulas/tags, demote losers. |
 | `/dev-profile` | Score your dev.to profile out of 100 and rewrite the parts that lose points. |
@@ -108,19 +121,30 @@ New-Item -ItemType Directory -Force "$HOME\.claude\devto" | Out-Null
 After a post has collected data:
 
 ```bash
-/dev-audit                                              # find what worked
-python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit    # dry-run
-python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit --apply
-/dev-post                                               # next draft uses the new weights
+export DEVTO_API_KEY=...   # https://dev.to/settings/extensions
+
+python3 ~/.config/opencode/skills/dev-learn/dev-learn.py fetch --apply   # fill metrics from the API
+/dev-audit                                                               # rank by engagement rate, not views
+python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit           # dry-run: what would change
+python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit --apply   # only when you want it
+/dev-post                                                                # next draft uses the new weights
 ```
 
-For Claude Code and Windows PowerShell commands, see [`dev-learn/SKILL.md`](skills/dev-learn/SKILL.md). `dev-learn.py` never deletes a formula or tag — it moves zero-weight entries to `archive`. Slop words in `dev-human/slop.json` remain unchanged for manual review.
+For Claude Code and Windows PowerShell paths, see [`dev-learn/SKILL.md`](skills/dev-learn/SKILL.md). `dev-learn.py` never deletes a formula or tag — it moves zero-weight entries to `archive`. Slop words in `dev-human/slop.json` stay untouched for manual review.
+
+`fetch` reads `GET /api/articles/me/published`, `GET /api/analytics/totals?article_id=` and `GET /api/users/me`. It writes only into blank cells, so a number you typed by hand is never overwritten. dev.to allows 40 keyed GETs per minute; the script paces itself at 1.6s and backs off on HTTP 429.
+
+## Requirements
+
+Python 3.9+ for `/dev-learn`, `/dev-human` and the `/dev-audit` handoff. `/dev-post`, `/dev-reply`, `/dev-plan`, `/dev-comment`, `/dev-profile` and `/dev-repurpose` are instructions only.
 
 ## Run the check
 
 ```bash
-python -m unittest -v test_dev_learn
+python -m unittest -v test_dev_learn test_dev_human
 ```
+
+27 tests. They cover the learning loop's arithmetic and idempotency, the API client (including the 429 retry), and the humanizer's calibration — the five checks are tuned against 38 live dev.to articles so ordinary human writing passes instead of failing.
 
 ## License
 

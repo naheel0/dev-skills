@@ -56,6 +56,6 @@
   "archive": [],
   "max": 4,
   "min_sample": 10,
-  "rule": "Always exactly 4 tags. Mix 2-3 broad + 1-2 niche. Lowercase slugs only, no spaces. Tags with spaces cause 422 Unprocessable Entity. Tags are selected by weight — higher weight = more likely to be suggested.",
+  "rule": "Up to 4 tags (4 is the max, not a quota; 3 is valid). Mix 2-3 broad + 1-2 niche. Lowercase slugs only, no spaces. Tags with spaces cause 422 Unprocessable Entity. Tags are selected by weight — higher weight = more likely to be suggested.",
   "learned_at": null
 }

@@ -1,0 +1,23 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.9 is the floor every SKILL.md claims in `compatibility`; 3.14 is the newest.
+        python-version: ["3.9", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      # Compile every script so the stated 3.9 floor is actually proven.
+      - run: python -m compileall -q skills dev-learn.py test_dev_learn.py test_dev_human.py
+      - run: python -W error::DeprecationWarning -m unittest -v test_dev_learn
+      - run: python -W error::DeprecationWarning -m unittest -v test_dev_human

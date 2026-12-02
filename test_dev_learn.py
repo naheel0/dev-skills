@@ -100,8 +100,8 @@ class SkillsCliPackagingTests(unittest.TestCase):
         root = Path(__file__).parent
         skill_dirs = {path.parent.name for path in (root / "skills").glob("*/SKILL.md")}
         self.assertEqual(skill_dirs, {
-            "dev-audit", "dev-comment", "dev-human", "dev-learn",
-            "dev-post", "dev-profile", "dev-repurpose",
+            "dev-audit", "dev-comment", "dev-human", "dev-learn", "dev-plan",
+            "dev-post", "dev-profile", "dev-reply", "dev-repurpose",
         })
         self.assertTrue((root / "skills" / "dev-learn" / "dev-learn.py").is_file())
         self.assertEqual(dev_learn.default_skills_dir(), root / "skills")
@@ -132,6 +132,140 @@ class SkillsCliPackagingTests(unittest.TestCase):
             )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("self-improvement learn() script", result.stdout)
+
+
+class FetchTests(unittest.TestCase):
+    HEADER = (
+        "| date | title | formula_id | tags | cover | canonical | series | published | "
+        "engagement_rate | comment_ratio | reach_multiple | human_score | audit_rank | first line |"
+    )
+    SEPARATOR = (
+        "|------|-------|------------|------|-------|-----------|--------|-----------|"
+        "-----------------|---------------|----------------|-------------|------------|------------|"
+    )
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.log_path = Path(self.temp.name) / "log.md"
+        self.log_path.write_text(
+            "\n".join([
+                "# dev.to post log",
+                "",
+                self.HEADER,
+                self.SEPARATOR,
+                "| 2026-01-01 | How I cut costs | #1 | ai | - | https://dev.to/u/how-i-cut-costs | - | yes | | | | 86 | | first |",
+                "| 2026-01-02 | Already done | #2 | ai | - | - | - | yes | 5.0% | 10.0% | | 80 | | other |",
+                "",
+            ]) + "\n",
+            encoding="utf-8",
+        )
+        self.old_log = dev_learn.LOG
+        dev_learn.LOG = self.log_path
+        self.addCleanup(setattr, dev_learn, "LOG", self.old_log)
+
+    def test_normalize_title_drops_formula_prefix(self):
+        self.assertEqual(dev_learn.normalize_title("#12 Comparison - How I cut costs!"), "how i cut costs")
+        self.assertEqual(dev_learn.normalize_title("How I cut costs"), "how i cut costs")
+
+    def test_find_article_matches_canonical_then_title(self):
+        articles = [
+            {"id": 1, "title": "Other", "url": "https://dev.to/u/other"},
+            {"id": 2, "title": "How I cut costs", "url": "https://dev.to/u/how-i-cut-costs"},
+        ]
+        by_canonical = dev_learn.find_article(
+            {"canonical": "https://dev.to/u/other", "title": "nope"}, articles)
+        self.assertEqual(by_canonical["id"], 1)
+        by_title = dev_learn.find_article(
+            {"canonical": "", "title": "#12 Comparison - How I cut costs"}, articles)
+        self.assertEqual(by_title["id"], 2)
+        self.assertIsNone(dev_learn.find_article({"canonical": "", "title": "missing"}, articles))
+
+    def test_compute_metrics(self):
+        metrics = dev_learn.compute_metrics(10, 5, 1000)
+        self.assertEqual(metrics["engagement_rate"], "1.5%")
+        self.assertEqual(metrics["comment_ratio"], "50.0%")
+        self.assertEqual(metrics["views"], 1000)
+        self.assertIsNone(dev_learn.compute_metrics(0, 0, 0))
+        self.assertNotIn("reach_multiple", metrics)
+
+    def test_compute_metrics_fills_reach_multiple_from_followers(self):
+        # GET /api/users/me exposes followers_count, so this cell is fillable.
+        metrics = dev_learn.compute_metrics(10, 5, 1000, followers=250)
+        self.assertEqual(metrics["reach_multiple"], "4.0x")
+        self.assertEqual(metrics["engagement_rate"], "1.5%")
+        # No followers means no divisor: leave the cell blank, never divide by zero.
+        self.assertNotIn("reach_multiple", dev_learn.compute_metrics(10, 5, 1000, followers=0))
+
+    def test_api_get_retries_on_429_instead_of_losing_the_run(self):
+        import urllib.error
+
+        calls = {"n": 0}
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return b'{"followers_count": 12}'
+
+        def fake_urlopen(request, timeout=None):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise urllib.error.HTTPError(
+                    "https://dev.to/api/users/me", 429, "Too Many Requests",
+                    {"Retry-After": "0"}, None,
+                )
+            return FakeResponse()
+
+        self.addCleanup(
+            setattr, dev_learn.urllib.request, "urlopen", dev_learn.urllib.request.urlopen
+        )
+        dev_learn.urllib.request.urlopen = fake_urlopen
+        with contextlib.redirect_stdout(io.StringIO()):
+            data = dev_learn.api_get("/users/me")
+        self.assertEqual(data, {"followers_count": 12})
+        self.assertEqual(calls["n"], 2, "should retry once after a 429")
+
+    def test_api_get_gives_up_after_the_retry_budget(self):
+        import urllib.error
+
+        calls = {"n": 0}
+
+        def always_429(request, timeout=None):
+            calls["n"] += 1
+            raise urllib.error.HTTPError(
+                "https://dev.to/api/users/me", 429, "Too Many Requests",
+                {"Retry-After": "0"}, None,
+            )
+
+        self.addCleanup(
+            setattr, dev_learn.urllib.request, "urlopen", dev_learn.urllib.request.urlopen
+        )
+        dev_learn.urllib.request.urlopen = always_429
+        with contextlib.redirect_stdout(io.StringIO()):
+            data = dev_learn.api_get("/users/me", required=False)
+        self.assertIsNone(data)
+        self.assertEqual(calls["n"], dev_learn.RATE_LIMIT_RETRIES + 1)
+
+    def test_api_delay_respects_the_per_minute_cap(self):
+        # Forem allows 40 keyed GETs/minute, i.e. 1.5s apart at the limit.
+        self.assertGreaterEqual(dev_learn.API_DELAY, 1.5)
+
+    def test_rewrite_log_fills_blanks_without_touching_filled_cells(self):
+        updates = {
+            0: {"engagement_rate": "1.5%", "comment_ratio": "50.0%", "views": 1000},
+            1: {"engagement_rate": "9.9%", "comment_ratio": "99.0%"},
+        }
+        with contextlib.redirect_stdout(io.StringIO()):
+            dev_learn.rewrite_log(updates, apply=True)
+        text = self.log_path.read_text(encoding="utf-8")
+        self.assertIn("| 1.5% | 50.0% |", text)
+        self.assertIn("| 5.0% | 10.0% |", text)  # hand-entered metrics survive
+        self.assertIn("# dev.to post log", text)
 
 
 if __name__ == "__main__":

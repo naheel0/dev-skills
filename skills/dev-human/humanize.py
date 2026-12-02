@@ -15,6 +15,17 @@ with SLOT.open("r", encoding="utf-8") as f:
 
 REPLACEMENTS = SLOP["replacements"]
 
+
+def load(path):
+    """Read a draft whatever its encoding. Windows editors default to cp1252."""
+    raw = Path(path).read_bytes()
+    for encoding in ("utf-8-sig", "cp1252"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", errors="replace")
+
 # Invisible / format characters to delete (keep newlines/tabs).
 INVISIBLE_RE = re.compile(r"[\u200b\u200c\u200d\u2060\ufeff\u202a-\u202e\u2066-\u2069]")
 
@@ -94,7 +105,7 @@ def main():
         i = sys.argv.index("-o")
         out = Path(sys.argv[i + 1])
 
-    text = path.read_text(encoding="utf-8")
+    text = load(path)
     result = humanize(text, report=report)
 
     if report:
