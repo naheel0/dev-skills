@@ -2,6 +2,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -275,6 +276,57 @@ class FetchTests(unittest.TestCase):
     def test_api_delay_respects_the_per_minute_cap(self):
         # Forem allows 40 keyed GETs/minute, i.e. 1.5s apart at the limit.
         self.assertGreaterEqual(dev_learn.API_DELAY, 1.5)
+
+    def test_fetch_calls_each_endpoint_once_and_skips_filled_rows(self):
+        calls = []
+
+        def fake_api_get(path, params=None, required=True, retries=0):
+            calls.append((path, dict(params or {})))
+            if path == "/articles/me/published":
+                return [
+                    {
+                        "id": 11,
+                        "title": "How I cut costs",
+                        "url": "https://dev.to/u/how-i-cut-costs",
+                        "public_reactions_count": 10,
+                        "comments_count": 5,
+                    },
+                    {"id": 12, "title": "Already done", "url": "https://dev.to/u/already-done"},
+                ]
+            if path == "/users/me":
+                return {"followers_count": 250}
+            if path == "/analytics/totals":
+                return {"page_views": {"total": 1000}}
+            raise AssertionError(f"unexpected path {path}")
+
+        old_api_get = dev_learn.api_get
+        old_sleep = dev_learn.time.sleep
+        env = os.environ.get("DEVTO_API_KEY")
+        dev_learn.api_get = fake_api_get
+        dev_learn.time.sleep = lambda _: None
+        os.environ["DEVTO_API_KEY"] = "test"
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                dev_learn.fetch(apply=True)
+        finally:
+            dev_learn.api_get = old_api_get
+            dev_learn.time.sleep = old_sleep
+            if env is None:
+                os.environ.pop("DEVTO_API_KEY", None)
+            else:
+                os.environ["DEVTO_API_KEY"] = env
+
+        paths = [call[0] for call in calls]
+        self.assertEqual(paths.count("/articles/me/published"), 1)
+        self.assertEqual(paths.count("/users/me"), 1)
+        self.assertEqual(calls[0][1], {"per_page": 1000})
+        self.assertEqual(
+            [call[1] for call in calls if call[0] == "/analytics/totals"],
+            [{"article_id": 11}],
+        )
+        text = self.log_path.read_text(encoding="utf-8")
+        self.assertIn("| 1.5% | 50.0% | 4.0x |", text)
+        self.assertIn("| 5.0% | 10.0% |", text)  # filled row untouched
 
     def test_rewrite_log_fills_blanks_without_touching_filled_cells(self):
         updates = {

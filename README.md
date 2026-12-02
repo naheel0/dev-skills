@@ -139,7 +139,7 @@ Python 3.9+ for `/dev-learn`, `/dev-human` and the `/dev-audit` handoff. `/dev-p
 python -m unittest -v test_dev_learn test_dev_human
 ```
 
-28 tests, run on Python 3.9 and 3.14 in CI. They cover the learning loop's arithmetic and idempotency, the API client (including the 429 retry and bodyless errors), and the humanizer's calibration - the five checks are tuned against 38 live dev.to articles so ordinary human writing passes instead of failing.
+29 tests, run on Python 3.9 and 3.14 in CI. They cover the learning loop's arithmetic and idempotency, the API client (the 429 retry, bodyless errors, and the fetch orchestration: one call per endpoint, filled rows left alone), and the humanizer's calibration - the five checks are tuned against 38 live dev.to articles so ordinary human writing passes instead of failing.
 
 ## License
 
