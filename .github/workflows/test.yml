@@ -6,12 +6,18 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        # 3.9 is the floor every SKILL.md claims in `compatibility`; 3.14 is the newest.
-        python-version: ["3.9", "3.14"]
+        include:
+          # 3.9 is the floor every SKILL.md claims in `compatibility`. It has no
+          # prebuilt build for ubuntu-26.04 (current ubuntu-latest), so pin the
+          # runner for that leg only.
+          - python-version: "3.9"
+            os: ubuntu-22.04
+          - python-version: "3.14"
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
