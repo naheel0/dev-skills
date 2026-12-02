@@ -1,12 +1,44 @@
 # dev-skills
 
-A set of agent skills for writing dev.to posts in your own voice, auditing what actually worked, and feeding those results into the next draft. Works with OpenCode, Claude Code, and other agents that load `SKILL.md` files.
+Nine agent skills for writing dev.to posts in your own voice, auditing what actually worked, and feeding those results into the next draft. Works with OpenCode, Claude Code, and any agent that loads `SKILL.md` files.
 
 [![tests](https://github.com/naheel0/dev-skills/actions/workflows/test.yml/badge.svg)](https://github.com/naheel0/dev-skills/actions/workflows/test.yml)
 
-![Why my AI writer waits 10 posts before learning — the dev-skills learning loop](docs/cover.jpeg)
+![Why my AI writer waits 10 posts before learning - the dev-skills learning loop](docs/cover.jpeg)
 
-## Why
+## Install
+
+Node is only needed for `npx`; the scripts themselves need Python 3.9+.
+
+```bash
+npx skills add naheel0/dev-skills
+```
+
+The CLI prompts for your agent and scope. To take only some skills, pass `--skill`:
+
+```bash
+npx skills add naheel0/dev-skills --skill dev-post --skill dev-learn
+```
+
+The `dev-learn` helper script ships inside that skill, so it works from the folder the CLI installs. Manual install for OpenCode, Claude Code, and Windows PowerShell is [below](#manual-install).
+
+## What's inside
+
+Per-skill docs - every file each skill reads and writes, its rules and its config - live at [dev-skills.naheel.me/skills](https://dev-skills.naheel.me/skills/). This README is the index.
+
+| skill | what it does |
+|---|---|
+| [`/dev-post`](skills/dev-post/SKILL.md) | Turn one raw idea into a full draft, three title options, and a copy-ready block. Never publishes without your "yes". |
+| [`/dev-human`](skills/dev-human/SKILL.md) | Strip AI tells from a draft and score it against a human-sounding check. |
+| [`/dev-comment`](skills/dev-comment/SKILL.md) | Write a comment on someone else's post - three angles, one full comment. |
+| [`/dev-reply`](skills/dev-reply/SKILL.md) | Triage the comments under your own post and draft the replies worth sending. |
+| [`/dev-plan`](skills/dev-plan/SKILL.md) | Build the week: which posts to write, formula and tags for each, when to publish, when to reply. |
+| [`/dev-audit`](skills/dev-audit/SKILL.md) | Post-mortem on your published posts using analytics + `log.md`. Rank by engagement rate, not views. |
+| [`/dev-learn`](skills/dev-learn/SKILL.md) | Apply the audit's findings: promote winning formulas/tags, demote losers. |
+| [`/dev-profile`](skills/dev-profile/SKILL.md) | Score your dev.to profile out of 100 and rewrite the parts that lose points. |
+| [`/dev-repurpose`](skills/dev-repurpose/SKILL.md) | Turn a long asset (video, newsletter, transcript) into a dev.to article with a canonical URL. |
+
+## Why this exists
 
 Generic writing advice is a prior. Your own posts are the evidence. These skills close the loop:
 
@@ -18,76 +50,9 @@ log.md --> dev-learn.py fetch --> /dev-audit --> dev-learn.py audit --apply --> 
                                  not views
 ```
 
-`fetch` needs a dev.to API key; `audit --apply` rewrites weight files, so it runs
-only when you ask for it. Nothing here posts to dev.to on its own.
+Two deliberate limits: `fetch` needs a dev.to API key, and `audit --apply` rewrites weight files, so it only runs when you ask. Nothing here posts to dev.to on its own.
 
-Every platform claim in these skills — reading speed, tag limits, the reaction
-weighting, comment threading, the analytics endpoints — was taken from the
-Forem source or a live `api/articles` response, not from blog posts about dev.to.
-
-## Install
-
-### Skills CLI (recommended)
-
-Install directly from GitHub; no npm package for `dev-skills` is needed:
-
-```bash
-npx skills add naheel0/dev-skills
-```
-
-Use the CLI options/prompts to choose your agent and installation scope. To install selected skills, add `--skill` flags, for example:
-
-```bash
-npx skills add naheel0/dev-skills --skill dev-post --skill dev-learn
-```
-
-The `dev-learn` helper script is included inside that skill. Its default data path is the parent skills directory, so the script works from the CLI's installed skill folder.
-
-### Manual install (macOS/Linux)
-
-OpenCode:
-
-```bash
-git clone https://github.com/naheel0/dev-skills.git
-mkdir -p ~/.config/opencode/skills
-cp -r dev-skills/skills/dev-* ~/.config/opencode/skills/
-cp dev-skills/dev-learn.py ~/.config/opencode/skills/
-```
-
-Claude Code:
-
-```bash
-git clone https://github.com/naheel0/dev-skills.git
-mkdir -p ~/.claude/skills
-cp -r dev-skills/skills/dev-* ~/.claude/skills/
-cp dev-skills/dev-learn.py ~/.claude/skills/
-```
-
-### Manual install (Windows PowerShell)
-
-Run from the directory where you want to clone the repo. Set `$skills` to `"$HOME\.claude\skills"` for Claude Code instead of the OpenCode path shown here:
-
-```powershell
-git clone https://github.com/naheel0/dev-skills.git
-$skills = "$HOME\.config\opencode\skills"
-New-Item -ItemType Directory -Force $skills | Out-Null
-Copy-Item -Recurse .\dev-skills\skills\dev-* "$skills\"
-Copy-Item .\dev-skills\dev-learn.py "$skills\"
-```
-
-## Skills
-
-| skill | what it does |
-|---|---|
-| `/dev-post` | Turn one raw idea into a full draft, three title options, and a copy-ready block. Never publishes without your "yes". |
-| `/dev-human` | Strip AI tells from a draft and score it against a human-sounding check. |
-| `/dev-comment` | Write a comment on someone else's post - three angles, one full comment. |
-| `/dev-reply` | Triage the comments under your own post and draft the replies worth sending. |
-| `/dev-plan` | Build the week: which posts to write, formula and tags for each, when to publish, when to reply. |
-| `/dev-audit` | Post-mortem on your published posts using analytics + `log.md`. Rank by engagement rate, not views. |
-| `/dev-learn` | Apply the audit's findings: promote winning formulas/tags, demote losers. |
-| `/dev-profile` | Score your dev.to profile out of 100 and rewrite the parts that lose points. |
-| `/dev-repurpose` | Turn a long asset (video, newsletter, transcript) into a dev.to article with a canonical URL. |
+Every platform claim in these skills - reading speed, tag limits, the reaction weighting, comment threading, the analytics endpoints - was taken from the Forem source or a live `api/articles` response, not from blog posts about dev.to.
 
 ## First-time setup
 
@@ -103,9 +68,9 @@ Windows PowerShell:
 New-Item -ItemType Directory -Force "$HOME\.claude\devto" | Out-Null
 ```
 
-**`voice.md`** — your voice profile. `/dev-post` will ask for three of your own past posts and write this file if it does not exist. Do not skip it; a draft in the wrong voice is worse than no draft.
+**`voice.md`** - your voice profile. `/dev-post` will ask for three of your own past posts and write this file if it does not exist. Do not skip it; a draft in the wrong voice is worse than no draft.
 
-**`log.md`** — your post history. This is the data `/dev-audit` and `dev-learn.py` read. Start it with this header and append one row per post:
+**`log.md`** - your post history. This is the data `/dev-audit` and `dev-learn.py` read. Start it with this header and append one row per post:
 
 ```markdown
 # dev.to post log
@@ -130,21 +95,51 @@ python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit --apply   # only 
 /dev-post                                                                # next draft uses the new weights
 ```
 
-For Claude Code and Windows PowerShell paths, see [`dev-learn/SKILL.md`](skills/dev-learn/SKILL.md). `dev-learn.py` never deletes a formula or tag — it moves zero-weight entries to `archive`. Slop words in `dev-human/slop.json` stay untouched for manual review.
+For Claude Code and Windows PowerShell paths, see [`dev-learn/SKILL.md`](skills/dev-learn/SKILL.md). `dev-learn.py` never deletes a formula or tag - it moves zero-weight entries to `archive`. Slop words in `dev-human/slop.json` stay untouched for manual review.
 
 `fetch` reads `GET /api/articles/me/published`, `GET /api/analytics/totals?article_id=` and `GET /api/users/me`. It writes only into blank cells, so a number you typed by hand is never overwritten. dev.to allows 40 keyed GETs per minute; the script paces itself at 1.6s and backs off on HTTP 429.
+
+## Manual install
+
+OpenCode:
+
+```bash
+git clone https://github.com/naheel0/dev-skills.git
+mkdir -p ~/.config/opencode/skills
+cp -r dev-skills/skills/dev-* ~/.config/opencode/skills/
+cp dev-skills/dev-learn.py ~/.config/opencode/skills/
+```
+
+Claude Code:
+
+```bash
+git clone https://github.com/naheel0/dev-skills.git
+mkdir -p ~/.claude/skills
+cp -r dev-skills/skills/dev-* ~/.claude/skills/
+cp dev-skills/dev-learn.py ~/.claude/skills/
+```
+
+Windows PowerShell, run from the directory where you want to clone the repo. Set `$skills` to `"$HOME\.claude\skills"` for Claude Code:
+
+```powershell
+git clone https://github.com/naheel0/dev-skills.git
+$skills = "$HOME\.config\opencode\skills"
+New-Item -ItemType Directory -Force $skills | Out-Null
+Copy-Item -Recurse .\dev-skills\skills\dev-* "$skills\"
+Copy-Item .\dev-skills\dev-learn.py "$skills\"
+```
 
 ## Requirements
 
 Python 3.9+ for `/dev-learn`, `/dev-human` and the `/dev-audit` handoff. `/dev-post`, `/dev-reply`, `/dev-plan`, `/dev-comment`, `/dev-profile` and `/dev-repurpose` are instructions only.
 
-## Run the check
+## Tests
 
 ```bash
 python -m unittest -v test_dev_learn test_dev_human
 ```
 
-27 tests. They cover the learning loop's arithmetic and idempotency, the API client (including the 429 retry), and the humanizer's calibration — the five checks are tuned against 38 live dev.to articles so ordinary human writing passes instead of failing.
+28 tests, run on Python 3.9 and 3.14 in CI. They cover the learning loop's arithmetic and idempotency, the API client (including the 429 retry and bodyless errors), and the humanizer's calibration - the five checks are tuned against 38 live dev.to articles so ordinary human writing passes instead of failing.
 
 ## License
 
