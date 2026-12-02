@@ -198,6 +198,14 @@ class FetchTests(unittest.TestCase):
         # No followers means no divisor: leave the cell blank, never divide by zero.
         self.assertNotIn("reach_multiple", dev_learn.compute_metrics(10, 5, 1000, followers=0))
 
+    def test_rate_is_withheld_below_the_view_floor(self):
+        # 3 views and 1 reaction is 33%, which would outrank a post with 24 views.
+        thin = dev_learn.compute_metrics(1, 0, 3, followers=20)
+        self.assertNotIn("engagement_rate", thin)
+        self.assertNotIn("comment_ratio", thin)
+        self.assertEqual(thin["views"], 3)
+        self.assertEqual(thin["reach_multiple"], "0.1x")
+
     def test_api_get_retries_on_429_instead_of_losing_the_run(self):
         import urllib.error
 

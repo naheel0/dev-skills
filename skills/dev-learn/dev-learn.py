@@ -43,6 +43,10 @@ SKILLS = Path(
 DEVTO = Path.home() / ".claude" / "devto"
 LOG = DEVTO / "log.md"
 MIN_SAMPLE = 10
+# A rate needs a denominator worth dividing by. At 3 views one reaction reads as
+# 33%, which beats a post with 24 views. Below the floor the rate is withheld so
+# the row stays unaudited and is refetched later.
+MIN_VIEWS = 50  # ponytail: one tunable number; raise it if your traffic grows
 API = "https://dev.to/api"
 # Forem's rack_attack limits keyed GETs to 4/second AND 40/minute
 # (api_key_throttle, api_key_throttle_per_minute). The per-minute cap binds:
@@ -136,6 +140,7 @@ def api_get(path: str, params=None, required: bool = True, retries: int = 0):
             wait = int(error.headers.get("Retry-After") or 5 * (retries + 1))
             print(f"  rate limited on {path}; waiting {wait}s "
                   f"(dev.to allows 40 keyed GETs/minute)")
+            error.close()  # free the 429 socket before opening another one
             time.sleep(wait)
             return api_get(path, params, required, retries + 1)
         body = ""
@@ -210,6 +215,9 @@ def compute_metrics(reactions: int, comments: int, views: int, followers: int = 
     # - use analytics/historical if that ever matters.
     if followers > 0:
         metrics["reach_multiple"] = f"{views / followers:.1f}x"
+    if views < MIN_VIEWS:
+        metrics.pop("engagement_rate", None)
+        metrics.pop("comment_ratio", None)
     return metrics
 
 
@@ -296,9 +304,13 @@ def fetch(apply: bool):
             continue
         updates[index] = metrics
         reach = f", {metrics['reach_multiple']} reach" if "reach_multiple" in metrics else ""
-        print(f"  {row.get('title')}: {metrics['engagement_rate']} "
-              f"({metrics['views']} views, {metrics['reactions']} reactions, "
-              f"{metrics['comments']} comments{reach})")
+        rate = metrics.get("engagement_rate")
+        if rate:
+            print(f"  {row.get('title')}: {rate} ({metrics['views']} views, "
+                  f"{metrics['reactions']} reactions, {metrics['comments']} comments{reach})")
+        else:
+            print(f"  {row.get('title')}: {metrics['views']} views, under {MIN_VIEWS} - "
+                  f"rate not counted yet{reach}")
 
     if skipped:
         print(f"skipped {skipped} row(s) that already have an engagement_rate")

@@ -97,7 +97,7 @@ python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit --apply   # only 
 
 For Claude Code and Windows PowerShell paths, see [`dev-learn/SKILL.md`](skills/dev-learn/SKILL.md). `dev-learn.py` never deletes a formula or tag - it moves zero-weight entries to `archive`. Slop words in `dev-human/slop.json` stay untouched for manual review.
 
-`fetch` reads `GET /api/articles/me/published`, `GET /api/analytics/totals?article_id=` and `GET /api/users/me`. It writes only into blank cells, so a number you typed by hand is never overwritten. dev.to allows 40 keyed GETs per minute; the script paces itself at 1.6s and backs off on HTTP 429.
+`fetch` reads `GET /api/articles/me/published`, `GET /api/analytics/totals?article_id=` and `GET /api/users/me`. It writes only into blank cells, so a number you typed by hand is never overwritten. A post under 50 views keeps its engagement cell blank: at 3 views a single reaction reads as 33%, which would outrank a post with 24 views. It gets refetched once it has traffic. dev.to allows 40 keyed GETs per minute; the script paces itself at 1.6s and backs off on HTTP 429.
 
 ## Manual install
 
@@ -139,7 +139,7 @@ Python 3.9+ for `/dev-learn`, `/dev-human` and the `/dev-audit` handoff. `/dev-p
 python -m unittest -v test_dev_learn test_dev_human
 ```
 
-29 tests, run on Python 3.9 and 3.14 in CI. They cover the learning loop's arithmetic and idempotency, the API client (the 429 retry, bodyless errors, and the fetch orchestration: one call per endpoint, filled rows left alone), and the humanizer's calibration - the five checks are tuned against 38 live dev.to articles so ordinary human writing passes instead of failing.
+30 tests, run on Python 3.9 and 3.14 in CI. They cover the learning loop's arithmetic and idempotency, the API client (the 429 retry, bodyless errors, and the fetch orchestration: one call per endpoint, filled rows left alone), the view floor that keeps a 3-view post from outranking a real one, and the humanizer's calibration - the five checks are tuned against 38 live dev.to articles so ordinary human writing passes instead of failing.
 
 ## License
 
