@@ -140,7 +140,11 @@ def api_get(path: str, params=None, required: bool = True, retries: int = 0):
             wait = int(error.headers.get("Retry-After") or 5 * (retries + 1))
             print(f"  rate limited on {path}; waiting {wait}s "
                   f"(dev.to allows 40 keyed GETs/minute)")
-            error.close()  # free the 429 socket before opening another one
+            try:
+                error.close()  # free the 429 socket before opening another one
+            except Exception:
+                # Python 3.9's bodyless HTTPError raises KeyError('file') on close.
+                pass
             time.sleep(wait)
             return api_get(path, params, required, retries + 1)
         body = ""
