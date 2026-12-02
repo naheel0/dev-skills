@@ -138,7 +138,18 @@ def api_get(path: str, params=None, required: bool = True, retries: int = 0):
                   f"(dev.to allows 40 keyed GETs/minute)")
             time.sleep(wait)
             return api_get(path, params, required, retries + 1)
-        body = error.read().decode("utf-8", "replace")[:200]
+        body = ""
+        try:
+            body = error.read().decode("utf-8", "replace")[:200]
+        except Exception:
+            # Reporting an error must never raise. Python 3.9's HTTPError blows up
+            # on .read() when the response carries no body.
+            body = "(no response body)"
+        finally:
+            try:
+                error.close()
+            except Exception:
+                pass
         message = f"GET {path} -> HTTP {error.code}: {body}"
         if required:
             fail(message)

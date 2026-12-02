@@ -217,7 +217,7 @@ class FetchTests(unittest.TestCase):
             if calls["n"] == 1:
                 raise urllib.error.HTTPError(
                     "https://dev.to/api/users/me", 429, "Too Many Requests",
-                    {"Retry-After": "0"}, None,
+                    {"Retry-After": "0"}, io.BytesIO(b'{"error": "throttled"}'),
                 )
             return FakeResponse()
 
@@ -239,7 +239,7 @@ class FetchTests(unittest.TestCase):
             calls["n"] += 1
             raise urllib.error.HTTPError(
                 "https://dev.to/api/users/me", 429, "Too Many Requests",
-                {"Retry-After": "0"}, None,
+                {"Retry-After": "0"}, io.BytesIO(b'{"error": "throttled"}'),
             )
 
         self.addCleanup(
@@ -250,6 +250,27 @@ class FetchTests(unittest.TestCase):
             data = dev_learn.api_get("/users/me", required=False)
         self.assertIsNone(data)
         self.assertEqual(calls["n"], dev_learn.RATE_LIMIT_RETRIES + 1)
+
+    def test_api_get_reports_an_error_that_has_no_body(self):
+        # Python 3.9 raises KeyError('file') from HTTPError.read() when fp is
+        # None, which used to crash the error-reporting path itself.
+        import urllib.error
+
+        def bodyless_429(request, timeout=None):
+            raise urllib.error.HTTPError(
+                "https://dev.to/api/users/me", 429, "Too Many Requests",
+                {"Retry-After": "0"}, None,
+            )
+
+        self.addCleanup(
+            setattr, dev_learn.urllib.request, "urlopen", dev_learn.urllib.request.urlopen
+        )
+        dev_learn.urllib.request.urlopen = bodyless_429
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            data = dev_learn.api_get("/users/me", required=False)
+        self.assertIsNone(data)
+        self.assertIn("HTTP 429", buffer.getvalue())
 
     def test_api_delay_respects_the_per_minute_cap(self):
         # Forem allows 40 keyed GETs/minute, i.e. 1.5s apart at the limit.
