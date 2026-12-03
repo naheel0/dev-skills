@@ -18,9 +18,10 @@ the evidence.
 
 Ask for whichever the user has:
 
-- The dev.to analytics export (Dashboard -> article stats). Or API via
-  `GET https://dev.to/api/analytics/...` with `api-key` + `accept`
-  headers: `totals`, `historical`, `past_day`, `referrers`, `dashboard`,
+- The dev.to analytics export (Dashboard -> article stats). Or the API via
+  `GET https://dev.to/api/analytics/...` with an `api-key: $DEVTO_API_KEY`
+  header read from the environment (never from a file) and an `accept` header.
+  Endpoints: `totals`, `historical`, `past_day`, `referrers`, `dashboard`,
   `top_contributors`, `follower_engagement`, `heatmap`.
 - Home-feed impressions (`feed_impression_users_count`) count times your card
   was 25% visible in the authenticated feed - not page views. views /
