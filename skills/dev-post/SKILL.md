@@ -100,9 +100,8 @@ it manually into dev.to. If the `DEVTO_API_KEY` environment variable is
 already set, you may *offer* to publish via `POST https://dev.to/api/articles`
 with headers `api-key: $DEVTO_API_KEY` and
 `accept: application/vnd.forem.api-v1+json`. Read the variable from the
-environment only - never open, cat, grep or otherwise read a `.env` or any
-other file to find it, and never echo the value back. Publishing requires an
-explicit "yes" for that specific post.
+environment only. Never read a file to find it, and never echo the value back.
+Publishing requires an explicit "yes" for that specific post.
 On "yes", append the post to `~/.claude/devto/log.md` with the date, title,
 formula_id, tags, cover, canonical, series, published, and first line.
 Leave `engagement_rate`, `comment_ratio`, `reach_multiple`, `human_score`,
