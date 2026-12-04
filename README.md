@@ -1,6 +1,6 @@
 # dev-skills
 
-Nine agent skills for writing dev.to posts in your own voice, auditing what actually worked, and feeding those results into the next draft. Works with OpenCode, Claude Code, and any agent that loads `SKILL.md` files.
+Agent skills for developers who publish on DEV.to: draft in your voice, strip machine tells, audit what earned attention, and change a tactic only after ten audited posts. Nine skills for OpenCode, Claude Code, and any agent that loads `SKILL.md` files.
 
 [![tests](https://github.com/naheel0/dev-skills/actions/workflows/test.yml/badge.svg)](https://github.com/naheel0/dev-skills/actions/workflows/test.yml)
 
