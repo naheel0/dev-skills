@@ -4,7 +4,7 @@ Agent skills for developers who publish on DEV.to: draft in your voice, strip ma
 
 [![tests](https://github.com/naheel0/dev-skills/actions/workflows/test.yml/badge.svg)](https://github.com/naheel0/dev-skills/actions/workflows/test.yml)
 
-![Why my AI writer waits 10 posts before learning - the dev-skills learning loop](docs/cover.jpeg)
+![Why my AI writer waits 10 posts before learning - the dev-skills learning loop](https://img.naheel.me/img/dev-skills-cover.jpeg)
 
 ## Install
 
