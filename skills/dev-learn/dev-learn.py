@@ -42,6 +42,13 @@ SKILLS = Path(
 ).expanduser()
 DEVTO = Path.home() / ".claude" / "devto"
 LOG = DEVTO / "log.md"
+# ponytail: 5-line .env loader, not python-dotenv for a single variable.
+# setdefault so a real environment variable still wins over the file.
+if (DEVTO / ".env").exists():
+    for _line in (DEVTO / ".env").read_text(encoding="utf-8").splitlines():
+        if "=" in _line and not _line.lstrip().startswith("#"):
+            _k, _v = _line.split("=", 1)
+            os.environ.setdefault(_k.strip(), _v.strip())
 MIN_SAMPLE = 10
 # A rate needs a denominator worth dividing by. At 3 views one reaction reads as
 # 33%, which beats a post with 24 views. Below the floor the rate is withheld so
@@ -64,6 +71,8 @@ def read_log() -> list:
     if not LOG.exists():
         fail(f"Log not found: {LOG}. Run dev-post first to create it.")
     text = LOG.read_text(encoding="utf-8")
+    # only the first table; a later ## section holds other tables (## comments)
+    text = text.split("\n## ", 1)[0]
     lines = [l for l in text.splitlines() if l.startswith("|") and "------" not in l]
     if len(lines) < 2:
         return []
@@ -231,6 +240,9 @@ def rewrite_log(updates: dict, apply: bool):
     header_index = None
     data_indices = []
     for index, line in enumerate(lines):
+        # stop at the next heading so a second table (## comments) isn't read as posts
+        if line.startswith("#") and header_index is not None:
+            break
         if line.startswith("|") and "------" not in line:
             if header_index is None:
                 header_index = index
