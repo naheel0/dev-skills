@@ -35,7 +35,8 @@ Title        <10 words, keyword + number. Can differ from source title.
 Body         Adapted for dev.to: H2/H3, short paragraphs, code blocks,
              cover image, CTA/question at end. Not a verbatim copy — rewrite
              the intro for dev.to's audience.
-Cover        1000×420 absolute URL (new cover, not source's).
+Cover        1000×420 absolute URL (new cover, not source's); keep anything
+             that matters inside the middle, dev.to crops to that ratio.
 Tags         up to 4 (4 is the max, not a quota), mixed broad + niche.
 Canonical    canonical_url = source URL. Set on dev.to copy, not source.
 Description  ~150 chars meta description; dev.to cuts your body to 104 otherwise.
