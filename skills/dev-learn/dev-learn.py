@@ -210,6 +210,16 @@ def find_article(row: dict, articles: list):
     return None
 
 
+def find_orphans(articles: list, rows: list):
+    """Published articles matching no log row - the fetch loop never sees them."""
+    matched = set()
+    for row in rows:
+        article = find_article(row, articles)
+        if article:
+            matched.add(article.get("id"))
+    return [a for a in articles if a.get("id") not in matched]
+
+
 def compute_metrics(reactions: int, comments: int, views: int, followers: int = 0):
     """Return the log.md metric cells for one post, or None if views are unusable."""
     if views <= 0:
@@ -255,7 +265,11 @@ def rewrite_log(updates: dict, apply: bool):
         line_index = data_indices[row_index]
         cells = [c.strip() for c in lines[line_index].strip("|").split("|")]
         for column, value in values.items():
-            if column in columns and not cells[columns.index(column)]:
+            if column not in columns:
+                continue
+            # reach_multiple is derived from today's views/followers, so it is
+            # refreshed every run; a cell typed by hand is written only when empty.
+            if column == "reach_multiple" or not cells[columns.index(column)]:
                 cells[columns.index(column)] = value
         lines[line_index] = "| " + " | ".join(cells) + " |"
     if apply:
@@ -332,6 +346,11 @@ def fetch(apply: bool):
         print(f"skipped {skipped} row(s) that already have an engagement_rate")
     for title in unmatched:
         print(f"no API match for: {title}")
+    orphans = find_orphans(articles, rows)
+    if orphans:
+        print(f"{len(orphans)} published article(s) with no log row - add them to log.md:")
+        for article in orphans:
+            print(f"  + {article.get('title')}")
     if not updates:
         print("Nothing to update.")
         return
