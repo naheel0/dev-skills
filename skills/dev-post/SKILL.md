@@ -43,7 +43,8 @@ Lines 2-3  the hook. First sentence must pull the reader through.
 Body       short paragraphs, 1-5 lines each, blank line between every one.
            No wall. Use H2/H3 headings only. Bold key bits.
 Code       fenced markdown blocks for snippets; every block needs context.
-Cover      1000×420 absolute URL. Strongly recommended; maximizes feed CTR.
+Cover      1000×420 absolute URL. Nearly every post that lands has one;
+           design at that exact ratio or dev.to crops part of it away.
 CTA        one closing sentence: one specific question or one instruction.
            Never both.
 Tags       up to 4, comma-separated, mixed broad + niche.
@@ -95,6 +96,17 @@ post at:   Tuesday 9:00am ET (from your plan)
 Reply "yes" to log it, or tell me what to change.
 ```
 
+**5b. If `cover:` is still a placeholder, offer one.** Pick a single visual
+from this post's own evidence - the number you measured, the command that
+broke, the before/after - not a mood. Then give:
+
+- prompt: <one scene, 1000×420, nothing important outside the middle>
+- alt: <what the image actually shows>
+
+Run the prompt if your agent has an image tool; otherwise paste it into
+whatever you use, or upload a screenshot of the real thing. Upload it in the
+dev.to editor and copy the URL back into `cover:`. Stop there.
+
 **6. Never publish automatically.** This skill produces text. The user posts
 it manually into dev.to. If `DEVTO_API_KEY` is set in the environment, you may
 *offer* to publish that draft via `POST https://dev.to/api/articles` with
@@ -133,9 +145,12 @@ they decide when and how.
 - **Set the meta description yourself.** When `description:` is blank, dev.to
   truncates your body to 104 characters, mid-sentence, and that is what search
   results show. Write ~150 chars of summary.
-- **Cover image must be an absolute URL.** Local paths break. Never bake the
-  title into the cover: dev.to crops to feed ratio, so the baked title gets
-  cut off and then repeats the title line underneath it.
+- **Cover image must be an absolute URL.** Local paths break.
+- **dev.to re-crops every cover to 1000×420 WebP with `fit=cover`.** Only a
+  2.38:1 upload survives intact. A 16:9 image loses about 25% of its height,
+  a 3:2 photo about 37%, a square about 58%, and a wide banner loses its
+  sides instead - one 2400×300 banner measured at 70% of its width gone.
+  Design at 1000×420 and put nothing that matters outside the middle.
 - **Canonical URL goes on the dev.to copy, not the source.** If cross-posting
   from a personal blog, set `canonical_url` on the dev.to article pointing back
   to the original. Let the original index first.
