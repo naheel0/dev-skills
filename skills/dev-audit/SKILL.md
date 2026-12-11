@@ -129,8 +129,8 @@ It is opt-in: show the user the dry-run output first and let them decide
 whether to apply it - never run the `--apply` form on your own.
 
 ```bash
-python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit          # dry-run, safe
-python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit --apply   # only on the user's say-so
+python3 ~/.agents/skills/dev-learn/dev-learn.py audit          # dry-run, safe
+python3 ~/.agents/skills/dev-learn/dev-learn.py audit --apply   # only on the user's say-so
 ```
 
 This reads `~/.claude/devto/log.md`, computes per-post engagement metrics, and:

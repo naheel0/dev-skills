@@ -88,46 +88,38 @@ After a post has collected data:
 ```bash
 export DEVTO_API_KEY=...   # https://dev.to/settings/extensions
 
-python3 ~/.config/opencode/skills/dev-learn/dev-learn.py fetch --apply   # fill metrics from the API
-/dev-audit                                                               # rank by engagement rate, not views
-python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit           # dry-run: what would change
-python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit --apply   # only when you want it
+python3 ~/.agents/skills/dev-learn/dev-learn.py fetch --apply   # fill metrics from the API
+/dev-audit                                                                # rank by engagement rate, not views
+python3 ~/.agents/skills/dev-learn/dev-learn.py audit            # dry-run: what would change
+python3 ~/.agents/skills/dev-learn/dev-learn.py audit --apply    # only when you want it
 /dev-post                                                                # next draft uses the new weights
 ```
 
 For Claude Code and Windows PowerShell paths, see [`dev-learn/SKILL.md`](skills/dev-learn/SKILL.md). `dev-learn.py` never deletes a formula or tag - it moves zero-weight entries to `archive`. Slop words in `dev-human/slop.json` stay untouched for manual review.
 
-`fetch` reads `GET /api/articles/me/published`, `GET /api/analytics/totals?article_id=` and `GET /api/users/me`. It writes only into blank cells, so a number you typed by hand is never overwritten. A post under 50 views keeps its engagement cell blank: at 3 views a single reaction reads as 33%, which would outrank a post with 24 views. It gets refetched once it has traffic. dev.to allows 40 keyed GETs per minute; the script paces itself at 1.6s and backs off on HTTP 429.
+`fetch` reads `GET /api/articles/me/published`, `GET /api/analytics/totals?article_id=` and `GET /api/users/me`. It writes only into blank cells, except `reach_multiple`, which refreshes from today's views and followers on every run - so a number you typed by hand is never overwritten. A post under 50 views keeps its engagement cell blank: at 3 views a single reaction reads as 33%, which would outrank a post with 24 views. It gets refetched once it has traffic. dev.to allows 40 keyed GETs per minute; the script paces itself at 1.6s and backs off on HTTP 429.
 
 ## Manual install
 
-OpenCode:
+Clone and copy into the portable skills directory that agents discover:
 
 ```bash
 git clone https://github.com/naheel0/dev-skills.git
-mkdir -p ~/.config/opencode/skills
-cp -r dev-skills/skills/dev-* ~/.config/opencode/skills/
-cp dev-skills/dev-learn.py ~/.config/opencode/skills/
+mkdir -p ~/.agents/skills
+cp -r dev-skills/skills/dev-* ~/.agents/skills/
 ```
 
-Claude Code:
-
-```bash
-git clone https://github.com/naheel0/dev-skills.git
-mkdir -p ~/.claude/skills
-cp -r dev-skills/skills/dev-* ~/.claude/skills/
-cp dev-skills/dev-learn.py ~/.claude/skills/
-```
-
-Windows PowerShell, run from the directory where you want to clone the repo. Set `$skills` to `"$HOME\.claude\skills"` for Claude Code:
+Windows PowerShell, run from the directory where you want to clone the repo:
 
 ```powershell
 git clone https://github.com/naheel0/dev-skills.git
-$skills = "$HOME\.config\opencode\skills"
-New-Item -ItemType Directory -Force $skills | Out-Null
-Copy-Item -Recurse .\dev-skills\skills\dev-* "$skills\"
-Copy-Item .\dev-skills\dev-learn.py "$skills\"
+New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
+Copy-Item -Recurse .\dev-skills\skills\dev-* "$HOME\.agents\skills\"
 ```
+
+If your agent keeps skills in its own directory (such as `~/.claude/skills` or
+`~/.config/opencode/skills`), copy there instead - one location only; two
+copies of a skill ID means the lower-precedence copy silently goes stale.
 
 ## Requirements
 

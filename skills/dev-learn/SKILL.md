@@ -30,8 +30,8 @@ key, `fetch` fills the blank `engagement_rate`, `comment_ratio` and
 export DEVTO_API_KEY=...   # https://dev.to/settings/extensions
 # or put DEVTO_API_KEY=... in ~/.claude/devto/.env - the script loads that
 # file itself, because environment variables do not survive between sessions
-python3 ~/.config/opencode/skills/dev-learn/dev-learn.py fetch          # dry-run
-python3 ~/.config/opencode/skills/dev-learn/dev-learn.py fetch --apply  # write log.md
+python3 ~/.agents/skills/dev-learn/dev-learn.py fetch          # dry-run
+python3 ~/.agents/skills/dev-learn/dev-learn.py fetch --apply  # write log.md
 ```
 
 It reads `GET /api/articles/me/published` for reactions and comments,
@@ -51,34 +51,25 @@ server-side for 24h. Treat it as a rough multiple, and read the caveat in
 
 ## Run it
 
-Run the script from the installed `dev-learn` skill directory. Common global paths:
-
-OpenCode (macOS/Linux):
-
-```bash
-python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit          # dry-run
-python3 ~/.config/opencode/skills/dev-learn/dev-learn.py audit --apply   # apply once
-```
-
-Claude Code (macOS/Linux):
+Run the script from the installed `dev-learn` skill directory. `npx skills add
+naheel0/dev-skills` installs to `~/.agents/skills`, the portable directory
+agents discover skills from:
 
 ```bash
-python3 ~/.claude/skills/dev-learn/dev-learn.py audit
-python3 ~/.claude/skills/dev-learn/dev-learn.py audit --apply
+python3 ~/.agents/skills/dev-learn/dev-learn.py audit          # dry-run
+python3 ~/.agents/skills/dev-learn/dev-learn.py audit --apply   # apply once
 ```
 
-Skills CLI project install:
-
-```bash
-python3 .agents/skills/dev-learn/dev-learn.py audit
-```
-
-Windows PowerShell (change `.config\\opencode\\skills` to `.claude\\skills` for Claude Code):
+Windows PowerShell:
 
 ```powershell
-python "$HOME\\.config\\opencode\\skills\\dev-learn\\dev-learn.py" audit
-python "$HOME\\.config\\opencode\\skills\\dev-learn\\dev-learn.py" audit --apply
+python "$HOME\.agents\skills\dev-learn\dev-learn.py" audit
+python "$HOME\.agents\skills\dev-learn\dev-learn.py" audit --apply
 ```
+
+For a project-level clone the same paths run from the project's
+`.agents/skills/`. If your agent keeps skills in its own directory (such as
+`~/.claude/skills`), adjust the path to match.
 
 `status` is an alias for `audit` if you only want the current weights.
 
