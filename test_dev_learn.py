@@ -348,6 +348,29 @@ class FetchTests(unittest.TestCase):
         self.assertIn("| 5.0% | 10.0% |", text)  # hand-entered metrics survive
         self.assertIn("# dev.to post log", text)
 
+    def test_rewrite_log_refreshes_reach_multiple_on_filled_rows(self):
+        updates = {
+            0: {"reach_multiple": "4.0x"},
+            1: {"reach_multiple": "9.9x", "engagement_rate": "9.9%"},
+        }
+        with contextlib.redirect_stdout(io.StringIO()):
+            dev_learn.rewrite_log(updates, apply=True)
+        text = self.log_path.read_text(encoding="utf-8")
+        self.assertIn("| 4.0x |", text)  # derived cell refreshes on blank rows
+        self.assertIn("| 9.9x |", text)  # ...and on rows metrics were filled for
+        self.assertIn("| 5.0% | 10.0% |", text)  # hand-entered rates still survive
+
+    def test_find_orphans_reports_articles_with_no_log_row(self):
+        articles = [
+            {"id": 11, "title": "How I cut costs", "url": "https://dev.to/u/how-i-cut-costs"},
+            {"id": 12, "title": "Never logged", "url": "https://dev.to/u/never-logged"},
+        ]
+        rows = [{"canonical": "https://dev.to/u/how-i-cut-costs", "title": "nope"}]
+        orphans = dev_learn.find_orphans(articles, rows)
+        self.assertEqual([a["id"] for a in orphans], [12])
+        rows.append({"canonical": "", "title": "Never logged"})
+        self.assertEqual(dev_learn.find_orphans(articles, rows), [])
+
 
 if __name__ == "__main__":
     unittest.main()
