@@ -27,7 +27,9 @@ key, `fetch` fills the blank `engagement_rate`, `comment_ratio` and
 `reach_multiple` cells for you:
 
 ```bash
-export DEVTO_API_KEY=...        # https://dev.to/settings/extensions
+export DEVTO_API_KEY=...   # https://dev.to/settings/extensions
+# or put DEVTO_API_KEY=... in ~/.claude/devto/.env - the script loads that
+# file itself, because environment variables do not survive between sessions
 python3 ~/.config/opencode/skills/dev-learn/dev-learn.py fetch          # dry-run
 python3 ~/.config/opencode/skills/dev-learn/dev-learn.py fetch --apply  # write log.md
 ```
@@ -35,8 +37,11 @@ python3 ~/.config/opencode/skills/dev-learn/dev-learn.py fetch --apply  # write 
 It reads `GET /api/articles/me/published` for reactions and comments,
 `GET /api/analytics/totals?article_id=` for views, and `GET /api/users/me` once
 for `followers_count`, then writes only into blank cells - a number you typed by
-hand is never overwritten. It needs one published post and a matching log row
-per post.
+hand is never overwritten. `reach_multiple` is the exception: it is derived from
+today's numbers, so every run refreshes it. Published articles with no log row
+are printed instead of skipped silently. Engagement and comment rates are
+withheld until a post passes `MIN_VIEWS` (50) views - below that only
+`reach_multiple` fills, and the 10-post learning gate stays closed by design.
 
 `reach_multiple` is views / `followers_count` against **today's** follower
 count, not the count on the day you published. `GET /api/users/me` returns

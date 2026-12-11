@@ -20,7 +20,8 @@ Ask for whichever the user has:
 
 - The dev.to analytics export (Dashboard -> article stats). Or the API via
   `GET https://dev.to/api/analytics/...` with an `api-key: $DEVTO_API_KEY`
-  header read from the environment (never from a file) and an `accept` header.
+  header from the environment or from `~/.claude/devto/.env` (that one file
+  only, never echoed) and an `accept` header.
   Endpoints: `totals`, `historical`, `past_day`, `referrers`, `dashboard`,
   `top_contributors`, `follower_engagement`, `heatmap`.
 - Home-feed impressions (`feed_impression_users_count`) count times your card
