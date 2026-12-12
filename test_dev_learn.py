@@ -138,10 +138,12 @@ class SkillsCliPackagingTests(unittest.TestCase):
 class FetchTests(unittest.TestCase):
     HEADER = (
         "| date | title | formula_id | tags | cover | canonical | series | published | "
+        "views | reactions | comments | followers_at_publish | "
         "engagement_rate | comment_ratio | reach_multiple | human_score | audit_rank | first line |"
     )
     SEPARATOR = (
         "|------|-------|------------|------|-------|-----------|--------|-----------|"
+        "---------|----------|----------|-------------------|"
         "-----------------|---------------|----------------|-------------|------------|------------|"
     )
 
@@ -155,8 +157,8 @@ class FetchTests(unittest.TestCase):
                 "",
                 self.HEADER,
                 self.SEPARATOR,
-                "| 2026-01-01 | How I cut costs | #1 | ai | - | https://dev.to/u/how-i-cut-costs | - | yes | | | | 86 | | first |",
-                "| 2026-01-02 | Already done | #2 | ai | - | - | - | yes | 5.0% | 10.0% | | 80 | | other |",
+                "| 2026-01-01 | How I cut costs | #1 | ai | - | https://dev.to/u/how-i-cut-costs | - | yes | | | | | | | | 86 | | first |",
+                "| 2026-01-02 | Already done | #2 | ai | - | - | - | yes | | | | | 5.0% | 10.0% | | 80 | | other |",
                 "",
             ]) + "\n",
             encoding="utf-8",
@@ -197,6 +199,30 @@ class FetchTests(unittest.TestCase):
         self.assertEqual(metrics["engagement_rate"], "1.5%")
         # No followers means no divisor: leave the cell blank, never divide by zero.
         self.assertNotIn("reach_multiple", dev_learn.compute_metrics(10, 5, 1000, followers=0))
+
+    def test_reach_uses_the_snapshot_not_todays_followers(self):
+        # Dividing by today's count measures follower growth, not distribution.
+        metrics = dev_learn.compute_metrics(10, 5, 1000, followers=250, followers_at_publish=200)
+        self.assertEqual(metrics["reach_multiple"], "5.0x")
+        self.assertEqual(metrics["followers_at_publish"], 200)
+        # No snapshot yet: today's count is the fallback and gets stored as one.
+        metrics = dev_learn.compute_metrics(10, 5, 1000, followers=250)
+        self.assertEqual(metrics["reach_multiple"], "4.0x")
+        self.assertEqual(metrics["followers_at_publish"], 250)
+
+    def test_followers_at_publish_is_recovered_from_the_stored_reach(self):
+        # Rows written before the snapshot column divided views by that day's
+        # followers, so views / reach recovers the count.
+        self.assertEqual(dev_learn.row_followers_at_publish({"reach_multiple": "4.0x"}, 1000, 999), 250)
+        # A stored snapshot wins over re-derivation, so it can never drift.
+        self.assertEqual(
+            dev_learn.row_followers_at_publish(
+                {"followers_at_publish": "180", "reach_multiple": "4.0x"}, 1000, 999),
+            180,
+        )
+        # Nothing to recover: fall back to today's count, never divide by zero.
+        self.assertEqual(dev_learn.row_followers_at_publish({}, 1000, 250), 250)
+        self.assertEqual(dev_learn.row_followers_at_publish({"reach_multiple": "-"}, 1000, 250), 250)
 
     def test_rate_is_withheld_below_the_view_floor(self):
         # 3 views and 1 reaction is 33%, which would outrank a post with 24 views.
@@ -285,7 +311,7 @@ class FetchTests(unittest.TestCase):
         # Forem allows 40 keyed GETs/minute, i.e. 1.5s apart at the limit.
         self.assertGreaterEqual(dev_learn.API_DELAY, 1.5)
 
-    def test_fetch_calls_each_endpoint_once_and_skips_filled_rows(self):
+    def test_fetch_reads_views_from_the_article_list_and_backfills_raw_counts(self):
         calls = []
 
         def fake_api_get(path, params=None, required=True, retries=0):
@@ -296,15 +322,21 @@ class FetchTests(unittest.TestCase):
                         "id": 11,
                         "title": "How I cut costs",
                         "url": "https://dev.to/u/how-i-cut-costs",
+                        "page_views_count": 1000,
                         "public_reactions_count": 10,
                         "comments_count": 5,
                     },
-                    {"id": 12, "title": "Already done", "url": "https://dev.to/u/already-done"},
+                    {
+                        "id": 12,
+                        "title": "Already done",
+                        "url": "https://dev.to/u/already-done",
+                        "page_views_count": 500,
+                        "public_reactions_count": 50,
+                        "comments_count": 5,
+                    },
                 ]
             if path == "/users/me":
                 return {"followers_count": 250}
-            if path == "/analytics/totals":
-                return {"page_views": {"total": 1000}}
             raise AssertionError(f"unexpected path {path}")
 
         old_api_get = dev_learn.api_get
@@ -327,14 +359,15 @@ class FetchTests(unittest.TestCase):
         paths = [call[0] for call in calls]
         self.assertEqual(paths.count("/articles/me/published"), 1)
         self.assertEqual(paths.count("/users/me"), 1)
+        # page_views_count matched the totals endpoint exactly (26/30/13/30),
+        # so the per-article totals call is gone: one endpoint, one clock.
+        self.assertNotIn("/analytics/totals", paths)
         self.assertEqual(calls[0][1], {"per_page": 1000})
-        self.assertEqual(
-            [call[1] for call in calls if call[0] == "/analytics/totals"],
-            [{"article_id": 11}],
-        )
         text = self.log_path.read_text(encoding="utf-8")
-        self.assertIn("| 1.5% | 50.0% | 4.0x |", text)
-        self.assertIn("| 5.0% | 10.0% |", text)  # filled row untouched
+        # raw counts and the follower snapshot fill in beside the ratios
+        self.assertIn("| 1000 | 10 | 5 | 250 | 1.5% | 50.0% | 4.0x |", text)
+        # a row with hand-entered rates keeps them and still gets raws + reach
+        self.assertIn("| 500 | 50 | 5 | 250 | 5.0% | 10.0% | 2.0x |", text)
 
     def test_rewrite_log_fills_blanks_without_touching_filled_cells(self):
         updates = {

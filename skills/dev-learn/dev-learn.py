@@ -17,7 +17,10 @@ Safety:
   - Requires >= min_sample (10) audited posts before any promote/demote.
   - Proposes changes; does not write unless --apply is passed.
   - Never deletes formulas/tags/items; demotes weight to 0 and archives.
-  - fetch never overwrites a metric you already filled in by hand.
+  - fetch never overwrites a metric you already filled in by hand. Raw counts
+    (views/reactions/comments) and reach_multiple come from the API, so every
+    run refreshes them; followers_at_publish fills once and never moves.
+  - raw counts are stored beside the ratios, so every ratio stays re-derivable.
 """
 
 import hashlib
@@ -220,7 +223,8 @@ def find_orphans(articles: list, rows: list):
     return [a for a in articles if a.get("id") not in matched]
 
 
-def compute_metrics(reactions: int, comments: int, views: int, followers: int = 0):
+def compute_metrics(reactions: int, comments: int, views: int, followers: int = 0,
+                    followers_at_publish: int = 0):
     """Return the log.md metric cells for one post, or None if views are unusable."""
     if views <= 0:
         return None
@@ -233,15 +237,36 @@ def compute_metrics(reactions: int, comments: int, views: int, followers: int = 
         "reactions": reactions,
         "comments": comments,
     }
-    # GET /api/users/me exposes followers_count, so reach multiple is fillable.
-    # ponytail: single snapshot, not the follower count on the day of publication
-    # - use analytics/historical if that ever matters.
-    if followers > 0:
-        metrics["reach_multiple"] = f"{views / followers:.1f}x"
+    # Reach divides by the follower count snapshotted at first fetch, not today's:
+    # today's count measures follower growth, not the post's distribution.
+    denom = followers_at_publish or followers
+    if denom > 0:
+        metrics["followers_at_publish"] = denom
+        metrics["reach_multiple"] = f"{views / denom:.1f}x"
     if views < MIN_VIEWS:
         metrics.pop("engagement_rate", None)
         metrics.pop("comment_ratio", None)
     return metrics
+
+
+def row_followers_at_publish(row: dict, views: int, followers: int) -> int:
+    """Stored snapshot; else recover it from the stored reach; else today's count.
+
+    Rows written before the snapshot column existed divided views by that day's
+    followers, so views / reach_multiple recovers the count as long as the views
+    cell matches what that reach was computed from - page_views_count and the old
+    totals endpoint returned identical numbers, so it does.
+    ponytail: exact publish-day followers need analytics/historical, which the
+    public API does not expose; upgrade path is one fetch right after publishing.
+    """
+    stored = str(row.get("followers_at_publish", "") or "").strip()
+    if stored.isdigit():
+        return int(stored)
+    reach = str(row.get("reach_multiple", "") or "").strip().rstrip("x")
+    try:
+        return round(views / float(reach))
+    except (ValueError, ZeroDivisionError):
+        return followers
 
 
 def rewrite_log(updates: dict, apply: bool):
@@ -267,10 +292,10 @@ def rewrite_log(updates: dict, apply: bool):
         for column, value in values.items():
             if column not in columns:
                 continue
-            # reach_multiple is derived from today's views/followers, so it is
-            # refreshed every run; a cell typed by hand is written only when empty.
-            if column == "reach_multiple" or not cells[columns.index(column)]:
-                cells[columns.index(column)] = value
+            # Raw counts and reach_multiple are recomputed from the API, so they
+            # refresh every run; a cell typed by hand is written only when empty.
+            if column in ("views", "reactions", "comments", "reach_multiple") or not cells[columns.index(column)]:
+                cells[columns.index(column)] = str(value)
         lines[line_index] = "| " + " | ".join(cells) + " |"
     if apply:
         LOG.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -299,35 +324,28 @@ def fetch(apply: bool):
     if isinstance(me, dict):
         followers = int(me.get("followers_count") or 0)
     if followers:
-        print(f"followers: {followers} (used for reach_multiple)")
+        print(f"followers: {followers} (fallback for reach_multiple)")
     else:
         print("followers unavailable - reach_multiple will be left blank")
     time.sleep(API_DELAY)
 
     updates = {}
-    skipped = 0
     unmatched = []
-    views_by_article = {}
     for index, row in enumerate(rows):
-        if str(row.get("engagement_rate", "")).strip():
-            skipped += 1
-            continue
         article = find_article(row, articles)
         if not article:
             unmatched.append(row.get("title") or row.get("date") or f"row {index + 1}")
             continue
-        article_id = article.get("id")
-        if article_id not in views_by_article:
-            totals = api_get("/analytics/totals", {"article_id": article_id})
-            views_by_article[article_id] = int(
-                (totals or {}).get("page_views", {}).get("total") or 0
-            )
-            time.sleep(API_DELAY)
+        # page_views_count on our own articles matched /analytics/totals exactly
+        # (26/30/13/30), so views, reactions and comments all come from the one
+        # list call: one endpoint, one clock, no per-article totals round trip.
+        views = int(article.get("page_views_count") or 0)
         metrics = compute_metrics(
             int(article.get("public_reactions_count") or 0),
             int(article.get("comments_count") or 0),
-            views_by_article[article_id],
+            views,
             followers,
+            followers_at_publish=row_followers_at_publish(row, views, followers),
         )
         if not metrics:
             unmatched.append(f"{row.get('title')} (no views yet)")
@@ -342,8 +360,6 @@ def fetch(apply: bool):
             print(f"  {row.get('title')}: {metrics['views']} views, under {MIN_VIEWS} - "
                   f"rate not counted yet{reach}")
 
-    if skipped:
-        print(f"skipped {skipped} row(s) that already have an engagement_rate")
     for title in unmatched:
         print(f"no API match for: {title}")
     orphans = find_orphans(articles, rows)

@@ -121,9 +121,10 @@ route. Comments are read-only - `POST /api/comments` returns 404, so
 `/dev-comment` drafts get posted by hand.
 On "yes", append the post to `~/.claude/devto/log.md` with the date, title,
 formula_id, tags, cover, canonical, series, published, and first line.
-Leave `engagement_rate`, `comment_ratio`, `reach_multiple`, `human_score`,
-and `audit_rank` blank — `/dev-audit` fills those in after the post has
-collected data. Once ten posts are audited, tell the user they can run the
+Leave `views`, `reactions`, `comments`, `followers_at_publish`,
+`engagement_rate`, `comment_ratio`, `reach_multiple`, `human_score`, and
+`audit_rank` blank — `dev-learn.py fetch` fills the numbers and `/dev-audit`
+fills the rest after the post has collected data. Once ten posts are audited, tell the user they can run the
 `dev-learn` skill to re-weight formulas and tags. Do not run it for them -
 they decide when and how.
 

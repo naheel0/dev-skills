@@ -23,8 +23,9 @@ Each post is applied once; rerunning the same log will not increase weights agai
 ## Fetch the numbers first
 
 Copy-pasting analytics by hand is why the loop never starts. With a dev.to API
-key, `fetch` fills the blank `engagement_rate`, `comment_ratio` and
-`reach_multiple` cells for you:
+key, `fetch` fills the blank `views`, `reactions`, `comments`,
+`followers_at_publish`, `engagement_rate` and `comment_ratio` cells for you
+(`reach_multiple` refreshes on every run - see below):
 
 ```bash
 export DEVTO_API_KEY=...   # https://dev.to/settings/extensions
@@ -34,20 +35,24 @@ python3 ~/.agents/skills/dev-learn/dev-learn.py fetch          # dry-run
 python3 ~/.agents/skills/dev-learn/dev-learn.py fetch --apply  # write log.md
 ```
 
-It reads `GET /api/articles/me/published` for reactions and comments,
-`GET /api/analytics/totals?article_id=` for views, and `GET /api/users/me` once
-for `followers_count`, then writes only into blank cells - a number you typed by
-hand is never overwritten. `reach_multiple` is the exception: it is derived from
-today's numbers, so every run refreshes it. Published articles with no log row
-are printed instead of skipped silently. Engagement and comment rates are
-withheld until a post passes `MIN_VIEWS` (50) views - below that only
-`reach_multiple` fills, and the 10-post learning gate stays closed by design.
+It reads `GET /api/articles/me/published` once for views, reactions and
+comments (`page_views_count` matched the old `GET /api/analytics/totals`
+exactly, so that per-article call is gone) and `GET /api/users/me` once for
+`followers_count`. Raw counts and `reach_multiple` refresh every run - the API
+owns them; anything you typed by hand is written only when its cell is blank.
+Published articles with no log row are printed instead of skipped silently.
+Engagement and comment rates are withheld until a post passes `MIN_VIEWS` (50)
+views - below that only raw counts and `reach_multiple` fill, and the 10-post
+learning gate stays closed by design.
 
-`reach_multiple` is views / `followers_count` against **today's** follower
-count, not the count on the day you published. `GET /api/users/me` returns
-`good_standing_followers_count`, which excludes suspended accounts and is cached
-server-side for 24h. Treat it as a rough multiple, and read the caveat in
-`dev-audit` about follower farming before drawing conclusions from it.
+`reach_multiple` is views / `followers_at_publish`: the follower count
+snapshotted the first time a row is fetched, so reach stops improving
+retroactively as your follower count grows. Rows written before that column
+existed recover the snapshot from their stored reach (views / reach).
+`GET /api/users/me` returns `good_standing_followers_count`, which excludes
+suspended accounts and is cached server-side for 24h. Treat it as a rough
+multiple, and read the caveat in `dev-audit` about follower farming before
+drawing conclusions from it.
 
 ## Run it
 
