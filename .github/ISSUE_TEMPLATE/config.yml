@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Usage questions
+    url: https://github.com/naheel0/dev-skills/discussions
+    about: How to run a skill, set up the loop, or wire up the dev.to key. Use Discussions instead of an issue.
