@@ -223,6 +223,10 @@ class FetchTests(unittest.TestCase):
         # Nothing to recover: fall back to today's count, never divide by zero.
         self.assertEqual(dev_learn.row_followers_at_publish({}, 1000, 250), 250)
         self.assertEqual(dev_learn.row_followers_at_publish({"reach_multiple": "-"}, 1000, 250), 250)
+        # Views grew since that reach was written (26/0.7 = 37 > today's 24):
+        # the recovery inflates, so today's count wins instead of inventing
+        # followers that never existed.
+        self.assertEqual(dev_learn.row_followers_at_publish({"reach_multiple": "0.7x"}, 26, 24), 24)
 
     def test_rate_is_withheld_below_the_view_floor(self):
         # 3 views and 1 reaction is 33%, which would outrank a post with 24 views.

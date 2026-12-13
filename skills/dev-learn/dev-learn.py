@@ -256,6 +256,8 @@ def row_followers_at_publish(row: dict, views: int, followers: int) -> int:
     followers, so views / reach_multiple recovers the count as long as the views
     cell matches what that reach was computed from - page_views_count and the old
     totals endpoint returned identical numbers, so it does.
+    When views grew since that reach was written, the recovery inflates past
+    today's follower count; that can never be right, so today's count wins.
     ponytail: exact publish-day followers need analytics/historical, which the
     public API does not expose; upgrade path is one fetch right after publishing.
     """
@@ -264,9 +266,10 @@ def row_followers_at_publish(row: dict, views: int, followers: int) -> int:
         return int(stored)
     reach = str(row.get("reach_multiple", "") or "").strip().rstrip("x")
     try:
-        return round(views / float(reach))
+        recovered = round(views / float(reach))
     except (ValueError, ZeroDivisionError):
         return followers
+    return recovered if recovered <= followers else followers
 
 
 def rewrite_log(updates: dict, apply: bool):
