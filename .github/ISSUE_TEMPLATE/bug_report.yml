@@ -1,0 +1,75 @@
+name: Bug report
+description: Something broke in a skill, the site, or the install.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Search the open issues first — if one matches, add your details there.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is affected?
+      options:
+        - A skill (running it, its output, its data files)
+        - The website (dev-skills site)
+        - Install or setup
+        - Docs
+    validations:
+      required: true
+
+  - type: input
+    id: skill
+    attributes:
+      label: Skill name
+      description: Only if a skill is affected, e.g. dev-post, dev-audit.
+      placeholder: dev-post
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you ran, what came back, and why it is wrong.
+      placeholder: Running `dev-post` against my post log wrote the draft to the wrong path…
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest path that shows the bug. Include the exact prompt or command.
+      placeholder: |
+        1. Open the project in Claude Code
+        2. Run /dev-audit with …
+        3. See …
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, agent and version, node version. Paste `node -v` output where relevant.
+      placeholder: |
+        OS: macOS 15.2
+        Agent: Claude Code 2.0
+        Node: 22.11
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Logs, screenshots, or anything else
+      description: Trim secrets before pasting. Local paths and post logs are fine.
+      render: text

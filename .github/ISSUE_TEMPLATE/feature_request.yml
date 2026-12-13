@@ -1,0 +1,55 @@
+name: Feature request
+description: A skill, a website change, or a new skill you want to see.
+title: "[feat] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem before the solution — it is easier to judge a proposal against the loop it has to fit into.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: What does this touch?
+      multiple: true
+      options:
+        - An existing skill
+        - A new skill
+        - The website
+        - Docs
+        - The install
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+      description: The situation where the current nine skills leave you doing work by hand.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should it do?
+      description: The behavior, inputs, and outputs you expect.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What have you tried instead?
+      description: Existing skills, manual steps, or other tools. Optional but useful.
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Links, examples, sample data, rough sketches.
+    validations:
+      required: false
