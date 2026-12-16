@@ -35,7 +35,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-# ponytail: env override so the published copy works when installed to another host's skills dir
+# Env override so the published copy works when installed to another host's skills dir
 def default_skills_dir() -> Path:
     return Path(__file__).resolve().parent.parent
 
@@ -45,7 +45,7 @@ SKILLS = Path(
 ).expanduser()
 DEVTO = Path.home() / ".claude" / "devto"
 LOG = DEVTO / "log.md"
-# ponytail: 5-line .env loader, not python-dotenv for a single variable.
+# Five-line .env loader, not python-dotenv for a single variable.
 # setdefault so a real environment variable still wins over the file.
 if (DEVTO / ".env").exists():
     for _line in (DEVTO / ".env").read_text(encoding="utf-8").splitlines():
@@ -56,7 +56,7 @@ MIN_SAMPLE = 10
 # A rate needs a denominator worth dividing by. At 3 views one reaction reads as
 # 33%, which beats a post with 24 views. Below the floor the rate is withheld so
 # the row stays unaudited and is refetched later.
-MIN_VIEWS = 50  # ponytail: one tunable number; raise it if your traffic grows
+MIN_VIEWS = 50  # one tunable number; raise it if your traffic grows
 API = "https://dev.to/api"
 # Forem's rack_attack limits keyed GETs to 4/second AND 40/minute
 # (api_key_throttle, api_key_throttle_per_minute). The per-minute cap binds:
@@ -258,7 +258,7 @@ def row_followers_at_publish(row: dict, views: int, followers: int) -> int:
     totals endpoint returned identical numbers, so it does.
     When views grew since that reach was written, the recovery inflates past
     today's follower count; that can never be right, so today's count wins.
-    ponytail: exact publish-day followers need analytics/historical, which the
+    Exact publish-day followers need analytics/historical, which the
     public API does not expose; upgrade path is one fetch right after publishing.
     """
     stored = str(row.get("followers_at_publish", "") or "").strip()

@@ -100,7 +100,7 @@ can track whether syndicated posts (canonical set) underperform native ones.
 - **No AI-generated educational content** the human didn't already understand.
 - **Never fabricate metrics or outcomes.**
 
-## Skipped (ponytail)
+## Skipped
 
 - No RSS import automation (dev.to has built-in RSS import; drafts only,
   manual publish).

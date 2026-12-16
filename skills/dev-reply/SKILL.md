@@ -149,7 +149,7 @@ Track which reply types draw a follow-up: correction, snippet, or question.
 Note it in `~/.claude/devto/log.md`. Replies are not exposed by the Forem API,
 so this is manual observation - do not claim engagement numbers for it.
 
-## Skipped (ponytail)
+## Skipped
 
 - No comment moderation automation (hide/report is web UI only).
 - No reply polling or scheduled checks. Run it when the user asks.

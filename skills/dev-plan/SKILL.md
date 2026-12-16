@@ -131,7 +131,7 @@ slot 1  Tue 09:00  formula #2 How To  (weight 1.0, untested)
 Nothing else scheduled: no second thing you actually did this week.
 ```
 
-## Skipped (ponytail)
+## Skipped
 
 - No content calendar file. The block is the calendar; re-running the skill is
   cheaper than maintaining state.

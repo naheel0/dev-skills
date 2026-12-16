@@ -133,7 +133,7 @@ relevant tags/users.
 
 The user pastes each section into `/settings/profile` themselves.
 
-## Skipped (ponytail)
+## Skipped
 
 - No profile self-update automation (Forem only exposes admin PATCH; edits go
   through web UI).

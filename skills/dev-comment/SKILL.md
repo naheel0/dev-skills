@@ -131,7 +131,7 @@ get zero replies. Track in `~/.claude/devto/log.md` if you want per-comment
 analytics (comment replies are not exposed by the Forem API, so this is
 manual observation).
 
-## Skipped (ponytail)
+## Skipped
 
 - No comment-create automation (Forem API limitation).
 - No reaction toggling via API (disabled in some MCP servers due to 401 scope;

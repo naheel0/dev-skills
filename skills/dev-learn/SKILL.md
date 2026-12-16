@@ -92,7 +92,7 @@ For a project-level clone the same paths run from the project's
 - Demotion is relative to this account's own mean, not an absolute threshold.
 - After `--apply`, hand off to `/dev-post` so the next draft picks up the new weights.
 
-## Skipped (ponytail)
+## Skipped
 
 - No auto-fetch of dev.to analytics (needs an API key and setup); `/dev-audit` supplies the numbers.
 - No new learning file format - reuses the JSON files `/dev-post` already reads.

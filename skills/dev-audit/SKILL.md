@@ -145,7 +145,7 @@ This reads `~/.claude/devto/log.md`, computes per-post engagement metrics, and:
 Never deletes formulas/tags/items — demotes weight to 0 and moves to `archive`.
 Re-run `dev-post` after learning to see updated suggestions.
 
-## Skipped (ponytail)
+## Skipped
 
 - No auto-fetch on its own: run the `dev-learn` skill's `fetch --apply`, which
   needs `DEVTO_API_KEY` and the user's say-so.
