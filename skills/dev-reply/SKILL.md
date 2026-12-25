@@ -115,7 +115,9 @@ to `~/.claude/devto/log.md`.
   it - `dev-comment` says the same thing for a reason.
 - **Disclose AI natively.** Comments carry their own `ai_disclosure_level`
   (`no_ai`, `some_ai`, `fully_autonomous`, `not_disclosed`). Use the field,
-  not a hashtag.
+  not a hashtag. The API cannot set it on comments, so remind the user to
+  pick `some_ai` in the dev.to reply box; `GET /api/comments/{id}` shows
+  `not_disclosed` until they do.
 - **dev.to policy bans AI-generated comments.** A reply you drafted and the
   user approved is theirs; a bot posting on its own is not. Never wire this to
   post unattended.

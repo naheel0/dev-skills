@@ -84,7 +84,10 @@ manually. On "yes", append to `~/.claude/devto/log.md`.
   anything under 11 is collapsed. Write the comment that earns likes.
 - **Disclose AI natively.** Comments carry their own `ai_disclosure_level`
   field (`no_ai`, `some_ai`, `fully_autonomous`, `not_disclosed`). Use it
-  instead of a hashtag.
+  instead of a hashtag. The Forem API has no comment-create or comment-edit
+  endpoint, so the user sets it in the dev.to comment box: remind them before
+  they paste, then check `GET /api/comments/{id}` (it shows `not_disclosed`
+  if they forgot).
 - **Lead with the point.** Don't bury the lede.
 - **Code blocks for snippets.** Every snippet needs intro context.
 - **Match dev.to's Code of Conduct tone.** Welcoming, respectful, graceful
