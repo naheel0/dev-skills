@@ -52,7 +52,7 @@ log.md --> dev-learn.py fetch --> /dev-audit --> dev-learn.py audit --apply --> 
 
 Two deliberate limits: `fetch` needs a dev.to API key, and `audit --apply` rewrites weight files, so it only runs when you ask. Nothing here posts to dev.to on its own.
 
-Every platform claim in these skills - reading speed, tag limits, the reaction weighting, comment threading, the analytics endpoints - was taken from the Forem source or a live `api/articles` response, not from blog posts about dev.to.
+Every platform claim in these skills - reading speed, tag limits, the reaction weighting, reaction decay, comment threading, the analytics endpoints - was taken from the Forem source or a live `api/articles` response, not from blog posts about dev.to.
 
 ## First-time setup
 

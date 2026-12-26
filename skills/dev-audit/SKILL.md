@@ -71,6 +71,12 @@ and 40 comments beats the one with 12,000 views and 6.
   ~37% of usernames look auto-generated. Don't weight reach multiple too
   heavily if follower growth looks suspicious.
 - **Median post half-life is ~4 days.** Most views land in the first week.
+  Hotness halves reaction points after 4 days and cuts them to an eighth after
+  7, so read a post's reactions and comments at day 4, not day 30.
+- **Check for flags before blaming the format.** A removed tag or a moderator
+  comment caps reach regardless of the post. If one post died while its
+  neighbours did fine, look for that first; the fix is correcting the post
+  against the tag rule and appealing once at `dev.to/appeal`, not rewriting.
 
 ## Then find the pattern
 

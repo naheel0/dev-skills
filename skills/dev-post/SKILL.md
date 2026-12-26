@@ -57,7 +57,9 @@ not an article. Over 3,000 needs to earn every line.
   (`MarkdownProcessor::ReadingTime::WORDS_READ_PER_MINUTE`).
   Sweet spot for reach: 1–3 min reads. Sweet spot for depth: 4–7 min reads.
 - **Half-life**: most views land in the first week; median post half-life is
-  ~4 days. Optimize for the first 7 days, not forever.
+  ~4 days. Optimize for the first 7 days, not forever. Reaction points halve
+  after 4 days and drop to an eighth after 7 in the hotness score, so the
+  first 96 hours carry the most weight.
 
 ## The loop
 
@@ -163,6 +165,23 @@ they decide when and how.
 - **No promotional backlinks.** dev.to bans posts whose main purpose is SEO
   backlinks (except personal blog or company blog posted under that company's
   org). Disclose affiliate links clearly.
+- **Pick tags by their rules, not their size.** A tag moderator can remove a
+  tag, and the author cannot re-add it. The flare tags have their own rules:
+  `#showdev` is for your project or launch, `#news` for a released or updated
+  product with a brief summary, `#contributorswanted` for contributor
+  requests, `#opensource` for running projects and licensing (no project
+  promotion or contributor requests), `#beginners` for beginners (not "new to
+  our tool"), `#discuss` for a question that starts a discussion.
+- **If a post is flagged, loses a tag, or gets buried, appeal once.** Stop
+  re-posting - a repeat makes it worse. Check for a moderator comment or a
+  removed tag, fix the post against that rule, then appeal at `dev.to/appeal`.
+- **Syndicating by RSS import:** imports land as drafts, the first four
+  `<category>` elements become tags, and `canonical_url` is only filled when
+  "Mark the RSS source as canonical URL" is ticked. Delete any `date:` line
+  from an imported draft before publishing an older post.
+- **Posting limits:** accounts in their first 3 days can publish 1 article
+  and 1 comment per 5 minutes. Regular limits are 9 articles, 9 comments and
+  10 reactions per 30 seconds.
 - **Never fabricate.** No invented metrics, clients, revenue figures or
   outcomes under the user's name. If a number is needed and unknown, leave
   `{{your number}}` in the draft and flag it.

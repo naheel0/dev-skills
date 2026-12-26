@@ -17,8 +17,11 @@ Why it matters mechanically: a post's article score counts each comment
 (`comments_count * 3`) but **not** the likes on those comments. Comment likes
 only decide which comments surface in the `top_comments` block, whose tiers
 start at score 11 and fall through 8, 5 and 3. So replies are worth writing
-for the thread and the relationship, not for the ranking. Say that out loud
-before promising anyone growth.
+for the thread and the relationship, not for the ranking. One lever does
+exist: a positive reaction from the article's author on a comment counts five
+times (5 points vs 1) toward that comment's score, so hearting a good reply
+you want readers to see is worth the click. Say all of that out loud before
+promising anyone growth.
 
 ## Before you write
 

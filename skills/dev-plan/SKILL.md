@@ -35,6 +35,10 @@ Only plan against mechanics that are real:
 - **Reactions dominate.** The score adds `public_reactions_count * 300` and
   `comments_count * 3`, times a reputation modifier. A post optimised purely
   for discussion will lose to one that earns reactions. Plan accordingly.
+- **Reactions decay.** Hotness adds a recency bonus inside 96 hours, then
+  halves reaction points after 4 days and cuts them to an eighth after 7
+  (`BlackBox.article_hotness_score`). A post earns most of the ranking it will
+  ever get in the first four days, so the reply window belongs there.
 - **Max 4 tags**, and fewer is allowed. `MAX_TAG_LIST_SIZE = 4` rejects more
   than four; it does not require four.
 - **At most one flare tag.** 13 exist: `ama`, `anonymous`, `challenge`,
