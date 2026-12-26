@@ -33,8 +33,9 @@ Be honest - most profiles land in the 30s and 50s on the first pass.
 Each rubric item carries a `weight` (starts at 1.0) in `rubric.json`.
 After auditing 10 or more profiles, the `dev-learn` script's dry-run review
 flags which items users actually fix vs skip. Re-weight manually based on that
-data — the script flags items but does not auto-reweight (follower-growth
-correlation requires more data than log.md currently captures). Show the user
+data - the script flags items but does not auto-reweight (follower growth now
+lands in `~/.claude/devto/followers.csv`, but the rubric is not re-derived from
+it). Show the user
 the flags and let them decide what changes; do not run `--apply` unprompted.
 
 ```

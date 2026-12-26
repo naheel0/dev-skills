@@ -54,6 +54,13 @@ suspended accounts and is cached server-side for 24h. Treat it as a rough
 multiple, and read the caveat in `dev-audit` about follower farming before
 drawing conclusions from it.
 
+Each `fetch --apply` also appends today's `followers_count` to
+`~/.claude/devto/followers.csv` - one row per UTC day, so a second run the same
+day replaces that day's row instead of piling up. Dry-run only prints what it
+would record. `python3 dev-learn.py report` prints that snapshot series with the
+running delta plus the mean engagement rate from the log; that is the growth
+and monthly readout, no separate skill needed.
+
 ## Run it
 
 Run the script from the installed `dev-learn` skill directory. `npx skills add
@@ -83,7 +90,7 @@ For a project-level clone the same paths run from the project's
 - `dev-post/title-formulas.json` - +0.1 weight when a formula's mean engagement >= account mean, -0.1 when <= half the mean. Weight 0 moves to `archive`.
 - `dev-post/tag-suggestions.json` - same rule for `broad` and `niche` tags, matched against the log's `tags` field.
 - `dev-human/slop.json` - untouched. Slop words are voice-specific; review them manually from `humanize.py --report`.
-- `dev-profile/rubric.json` - flagged only. Rebalancing needs follower-growth data the log does not capture yet.
+- `dev-profile/rubric.json` - flagged only. Follower growth is now recorded in `followers.csv` and readable with `report`, but rebalancing the rubric from it stays a manual review.
 
 ## Rules
 

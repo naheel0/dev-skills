@@ -397,6 +397,33 @@ class FetchTests(unittest.TestCase):
         self.assertIn("| 9.9x |", text)  # ...and on rows metrics were filled for
         self.assertIn("| 5.0% | 10.0% |", text)  # hand-entered rates still survive
 
+    def test_followers_snapshot_is_one_row_per_day_and_report_reads_it(self):
+        path = dev_learn.followers_path()
+        self.assertEqual(path, self.log_path.parent / "followers.csv")
+        today = dev_learn.datetime.now(dev_learn.timezone.utc).date().isoformat()
+
+        # Dry-run writes nothing.
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            dev_learn.record_followers(250, apply=False)
+        self.assertFalse(path.exists())
+        self.assertIn("dry-run", out.getvalue())
+
+        # Existing history is kept; two runs the same day collapse to one row.
+        path.write_text("date,followers\n2026-01-01,200\n", encoding="utf-8")
+        dev_learn.record_followers(250, apply=True)
+        dev_learn.record_followers(260, apply=True)
+        self.assertEqual(
+            path.read_text(encoding="utf-8").splitlines(),
+            ["date,followers", "2026-01-01,200", f"{today},260"],
+        )
+
+        self.assertEqual(dev_learn.read_followers(), [("2026-01-01", 200), (today, 260)])
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            dev_learn.report()
+        text = out.getvalue()
+        self.assertIn("200 on 2026-01-01 -> 260", text)
+        self.assertIn("(+60)", text)
+
     def test_find_orphans_reports_articles_with_no_log_row(self):
         articles = [
             {"id": 11, "title": "How I cut costs", "url": "https://dev.to/u/how-i-cut-costs"},

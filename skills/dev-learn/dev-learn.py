@@ -11,6 +11,7 @@ Reads ~/.claude/devto/log.md, computes per-post metrics, and updates:
 Usage:
     python3 dev-learn.py fetch   # pull metrics from the dev.to API into log.md
     python3 dev-learn.py audit   # after dev-audit has been run
+    python3 dev-learn.py report  # follower snapshots and mean engagement
     python3 dev-learn.py status  # show current weights
 
 Safety:
@@ -20,6 +21,8 @@ Safety:
   - fetch never overwrites a metric you already filled in by hand. Raw counts
     (views/reactions/comments) and reach_multiple come from the API, so every
     run refreshes them; followers_at_publish fills once and never moves.
+  - fetch --apply also appends today's follower count to followers.csv beside
+    log.md (one row per UTC day); it never touches log.md's columns for it.
   - raw counts are stored beside the ratios, so every ratio stays re-derivable.
 """
 
@@ -307,6 +310,69 @@ def rewrite_log(updates: dict, apply: bool):
         print(f"  (dry-run) would update {LOG}")
 
 
+def followers_path() -> Path:
+    """Sits beside log.md so a test that overrides LOG also redirects it."""
+    return LOG.parent / "followers.csv"
+
+
+def read_followers() -> list:
+    """Return [(date, followers)] in file order; header and bad lines skip."""
+    path = followers_path()
+    if not path.exists():
+        return []
+    snaps = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        parts = line.split(",")
+        if len(parts) != 2 or parts[0].strip() == "date":
+            continue
+        try:
+            snaps.append((parts[0].strip(), int(parts[1])))
+        except ValueError:
+            continue
+    return snaps
+
+
+def record_followers(count: int, apply: bool):
+    """One row per UTC day; a second fetch the same day replaces that row."""
+    path = followers_path()
+    today = datetime.now(timezone.utc).date().isoformat()
+    snaps = read_followers()
+    if snaps and snaps[-1][0] == today:
+        snaps[-1] = (today, count)
+    else:
+        snaps.append((today, count))
+    if not apply:
+        print(f"  (dry-run) would record followers {count} for {today} in {path}")
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "date,followers\n" + "".join(f"{d},{n}\n" for d, n in snaps),
+        encoding="utf-8",
+    )
+    print(f"  followers {count} recorded in {path} ({today})")
+
+
+def report():
+    print("=== dev-to growth report ===")
+    snaps = read_followers()
+    if not snaps:
+        print(f"No follower snapshots yet in {followers_path()}. Run 'fetch --apply' once.")
+    else:
+        first_date, first = snaps[0]
+        last_date, last = snaps[-1]
+        print(f"Followers: {first} on {first_date} -> {last} on {last_date} ({last - first:+d})")
+        prev = None
+        for date, count in snaps:
+            delta = f" ({count - prev:+d})" if prev is not None else ""
+            print(f"  {date}  {count}{delta}")
+            prev = count
+    if LOG.exists():
+        rows = audited_rows(read_log())
+        rates = [to_pct(r.get("engagement_rate", "0")) for r in rows if r.get("engagement_rate")]
+        if rates:
+            print(f"Audited posts: {len(rows)}  Mean engagement: {sum(rates)/len(rates):.2f}%")
+
+
 def fetch(apply: bool):
     if not os.environ.get("DEVTO_API_KEY", "").strip():
         fail("DEVTO_API_KEY is not set. Create one at https://dev.to/settings/extensions, "
@@ -328,6 +394,7 @@ def fetch(apply: bool):
         followers = int(me.get("followers_count") or 0)
     if followers:
         print(f"followers: {followers} (fallback for reach_multiple)")
+        record_followers(followers, apply)
     else:
         print("followers unavailable - reach_multiple will be left blank")
     time.sleep(API_DELAY)
@@ -539,8 +606,11 @@ def main():
         status(apply)
     elif cmd == "fetch":
         fetch(apply)
+    elif cmd == "report":
+        report()
+        return
     else:
-        fail(f"Unknown command: {cmd}. Use 'fetch', 'status' or 'audit'.")
+        fail(f"Unknown command: {cmd}. Use 'fetch', 'report', 'status' or 'audit'.")
 
     if not apply:
         print("\nDry-run complete. Re-run with --apply to write changes.")

@@ -92,12 +92,13 @@ python3 ~/.agents/skills/dev-learn/dev-learn.py fetch --apply   # fill metrics f
 /dev-audit                                                                # rank by engagement rate, not views
 python3 ~/.agents/skills/dev-learn/dev-learn.py audit            # dry-run: what would change
 python3 ~/.agents/skills/dev-learn/dev-learn.py audit --apply    # only when you want it
+python3 ~/.agents/skills/dev-learn/dev-learn.py report           # follower snapshots + mean engagement
 /dev-post                                                                # next draft uses the new weights
 ```
 
 For Claude Code and Windows PowerShell paths, see [`dev-learn/SKILL.md`](skills/dev-learn/SKILL.md). `dev-learn.py` never deletes a formula or tag - it moves zero-weight entries to `archive`. Slop words in `dev-human/slop.json` stay untouched for manual review.
 
-`fetch` reads `GET /api/articles/me/published` (views come from its `page_views_count`, which matched the old per-article `analytics/totals` call exactly, so that endpoint is gone) and `GET /api/users/me`. It writes only into blank cells, except the raw counts and `reach_multiple`, which refresh on every run - a number you typed by hand is never overwritten, while the API's numbers stay current. Reach divides by `followers_at_publish`, the follower count snapshotted the first time a row is fetched, instead of today's growing count. A post under 50 views keeps its engagement cell blank: at 3 views a single reaction reads as 33%, which would outrank a post with 24 views. It gets refetched once it has traffic. dev.to allows 40 keyed GETs per minute; the script paces itself at 1.6s and backs off on HTTP 429.
+`fetch` reads `GET /api/articles/me/published` (views come from its `page_views_count`, which matched the old per-article `analytics/totals` call exactly, so that endpoint is gone) and `GET /api/users/me`. It writes only into blank cells, except the raw counts and `reach_multiple`, which refresh on every run - a number you typed by hand is never overwritten, while the API's numbers stay current. Reach divides by `followers_at_publish`, the follower count snapshotted the first time a row is fetched, instead of today's growing count. A post under 50 views keeps its engagement cell blank: at 3 views a single reaction reads as 33%, which would outrank a post with 24 views. It gets refetched once it has traffic. dev.to allows 40 keyed GETs per minute; the script paces itself at 1.6s and backs off on HTTP 429. Each `fetch --apply` also appends today's follower count to `~/.claude/devto/followers.csv` (one row per UTC day), and `python3 dev-learn.py report` prints that series with the running delta plus mean engagement - the growth/monthly readout.
 
 ## Manual install
 
