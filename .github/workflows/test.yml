@@ -22,8 +22,10 @@ jobs:
             os: windows-latest
           - python-version: "3.14"
             os: windows-latest
+          # macos-13 was retired, so jobs requesting it wait forever. Use the
+          # current Intel macOS label for the 3.9 leg.
           - python-version: "3.9"
-            os: macos-13
+            os: macos-15-intel
           - python-version: "3.14"
             os: macos-latest
     steps:
