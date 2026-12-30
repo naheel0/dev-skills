@@ -102,8 +102,8 @@
     {
       "id": "#10",
       "name": "Time Anchor",
-      "template": "Writing a [Thing] Used to Take Me N Hours. It Now Takes N Minutes.",
-      "example": "Writing a proposal used to take me 5 hours. It now takes 20 minutes.",
+      "template": "Writing a [Thing] Took N Hours. Now It Takes N Minutes.",
+      "example": "Writing a Proposal Took 5 Hours. Now It Takes 20 Minutes.",
       "best_for": "productivity, before/after",
       "weight": 1.0,
       "uses": 0,

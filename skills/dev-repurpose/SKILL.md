@@ -31,7 +31,8 @@ dev.to a safe distribution surface.
 Same as `dev-post`, plus canonical handling:
 
 ```
-Title        <10 words, keyword + number. Can differ from source title.
+Title        <=60 chars (65 hard max), <10 words, keyword + number. Can
+             differ from source title.
 Body         Adapted for dev.to: H2/H3, short paragraphs, code blocks,
              cover image, CTA/question at end. Not a verbatim copy — rewrite
              the intro for dev.to's audience.
@@ -39,7 +40,9 @@ Cover        1000×420 absolute URL (new cover, not source's); keep anything
              that matters inside the middle, dev.to crops to that ratio.
 Tags         up to 4 (4 is the max, not a quota), mixed broad + niche.
 Canonical    canonical_url = source URL. Set on dev.to copy, not source.
-Description  ~150 chars meta description; dev.to cuts your body to 104 otherwise.
+Description  120–155 chars, one complete sentence, no trailing "...". It
+             becomes the meta description; under 100 is flagged too short, and
+             dev.to cuts your body to 104 if you leave it blank.
 AI disclosure| native field: no_ai | some_ai | fully_autonomous | not_disclosed.
 ```
 
@@ -71,7 +74,7 @@ POST READY
 title:     #9 Comparison · Adapted title
 length:    1,100 words · ~4 min read
 humanizer: 5 artefacts stripped, human score 84 PASS
-description: one ~150-char meta description for the syndicated copy
+description: 120–155-char complete-sentence meta description for the syndicated copy
 tags:      javascript, webdev, tutorial, react
 cover:     {{cover image URL}}
 canonical: https://yourblog.com/original-post

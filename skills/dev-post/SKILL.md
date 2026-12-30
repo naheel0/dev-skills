@@ -42,7 +42,8 @@ dev.to's score adds reactions at 300x and comments at 3x. Reactions are the
 dominant term; comments matter but cannot carry a post alone. So:
 
 ```
-Line 1     the title. Alone. <10 words, keyword + optional number.
+Line 1     the title. Alone. <10 words and <=60 chars (65 hard max),
+           keyword + optional number.
 Lines 2-3  the hook. First sentence must pull the reader through.
 Body       short paragraphs, 1-5 lines each, blank line between every one.
            No wall. Use H2/H3 headings only. Bold key bits.
@@ -91,7 +92,7 @@ POST READY
 title:     #2 How To · Build X in N Steps
 length:    1,240 words · ~5 min read
 humanizer: 6 artefacts stripped, human score 86 PASS
-description: one ~150-char summary — dev.to uses it as the meta description
+description: 120–155 chars, complete sentence — becomes the meta description
 tags:      javascript, webdev, tutorial, react
 cover:     {{cover image URL}}
 canonical: {{canonical URL or none}}
@@ -155,9 +156,18 @@ for them - they decide when and how.
   `#todayilearned`, `#watercooler`. `#help` prioritizes posts under 12h old
   with 5 or fewer comments. At most one — it is a distribution slot, not an
   extra keyword.
+- **The title has to fit a search result.** Search engines cut titles around
+  60 characters (Bing flags anything over ~65). Count characters, not words: a
+  10-word title is often 70+. Tighten the formula's example rather than
+  appending the tool name - `One Square Root Cost Me 4 Round-Trips and 2,488
+  Tokens` (54), not `...: Tracing It With Sentry` (78). Pages built from your
+  posts, including mirrors with their own domain, copy the dev.to title as
+  their `<title>`, so the limit applies to the article title itself.
 - **Set the meta description yourself.** When `description:` is blank, dev.to
   truncates your body to 104 characters, mid-sentence, and that is what search
-  results show. Write ~150 chars of summary.
+  results show. Write 120–155 characters as one complete sentence: 97–99
+  characters is flagged too short, and a trailing `...` means it was cut. The
+  same text becomes the meta description on any site that mirrors the post.
 - **Cover image must be an absolute URL.** Local paths break.
 - **dev.to re-crops every cover to 1000×420 WebP with `fit=cover`.** Only a
   2.38:1 upload survives intact. A 16:9 image loses about 25% of its height,
@@ -222,7 +232,7 @@ because I was formatting by hand.
 What's one repetitive task in your workflow you'd automate first?
 
 ---
-description: How one script cut proposal writing from 5 hours to 20 minutes.
+description: How one script cut proposal writing from 5 hours to 20 minutes, why version one failed on client two, and the fix that made it reliable.
 tags: javascript, automation, productivity, webdev
 cover_image: https://example.com/cover.png
 canonical_url: https://yourblog.com/proposal-automation

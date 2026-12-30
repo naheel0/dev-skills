@@ -75,6 +75,18 @@ class ConfigContractTests(unittest.TestCase):
                     self.assertEqual(f"#{match.group(1)}", first_word[word],
                                      f"{path.name}: #{match.group(1)} {word} names the wrong formula")
 
+    def test_title_examples_and_description_guidance_fit_search_limits(self):
+        # Bing flags titles over ~65 chars and descriptions under 100; seed
+        # examples and both drafting skills must model the same limits.
+        for f in FORMULAS["formulas"]:
+            self.assertLessEqual(len(f["example"]), 65, f["id"])
+            self.assertLessEqual(len(f["template"]), 65, f["id"])
+        post = (SKILLS / "dev-post" / "SKILL.md").read_text(encoding="utf-8")
+        repurpose = (SKILLS / "dev-repurpose" / "SKILL.md").read_text(encoding="utf-8")
+        for text in (post, repurpose):
+            self.assertIn("120–155", text)
+            self.assertRegex(text, r"(?:<=|≤)60 chars")
+
     def test_every_skill_has_matching_frontmatter_and_readme_entry(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         dirs = sorted(path.parent.name for path in SKILLS.glob("*/SKILL.md"))
