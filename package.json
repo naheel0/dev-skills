@@ -1,6 +1,9 @@
 {
-  "name": "dev-skills",
+  "name": "@naheel0/dev-skills",
   "version": "0.1.5",
+  "publishConfig": {
+    "access": "public"
+  },
   "description": "Run the dev-skills local dev.to learning loop: init, doctor, import, fetch, audit, report.",
   "license": "MIT",
   "type": "module",

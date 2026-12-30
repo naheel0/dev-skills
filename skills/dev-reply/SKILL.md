@@ -96,7 +96,7 @@ comment-create endpoint. The user pastes, and on "yes" record it with the
 `dev-learn` helper (stored as an event in `devto.db`, shown by `report`):
 
 ```bash
-npx dev-skills log-event --kind reply \
+npx @naheel0/dev-skills log-event --kind reply \
   --target answer --post "<post title or URL>"
 ```
 

@@ -23,11 +23,11 @@ npx skills add naheel0/dev-skills --skill dev-post --skill dev-learn
 The `dev-learn` helper script ships inside that skill, so it works from the folder the CLI installs. You can call it through the `dev-skills` wrapper instead of typing the Python path:
 
 ```bash
-npx dev-skills init     # create ~/.claude/devto: devto.db, log.md, weights.json
-npx dev-skills doctor   # check Python, API key, schema and sibling skills
+npx @naheel0/dev-skills init     # create ~/.claude/devto: devto.db, log.md, weights.json
+npx @naheel0/dev-skills doctor   # check Python, API key, schema and sibling skills
 ```
 
-`npx dev-skills <command>` forwards any `dev-learn.py` command (`init`, `doctor`, `import`, `fetch`, `audit`, `report`, `add`, `log-event`, `migrate`). Manual install for OpenCode, Claude Code, and Windows PowerShell is [below](#manual-install).
+`npx @naheel0/dev-skills <command>` forwards any `dev-learn.py` command (`init`, `doctor`, `import`, `fetch`, `audit`, `report`, `add`, `log-event`, `migrate`). Manual install for OpenCode, Claude Code, and Windows PowerShell is [below](#manual-install).
 
 ## What's inside
 
@@ -63,7 +63,7 @@ Every platform claim in these skills - reading speed, tag limits, the reaction w
 
 ## First-time setup
 
-Every skill uses `~/.claude/devto/` for the voice profile and state. Set `DEVTO_HOME` to use another directory. Create it with `npx dev-skills init` (or `python3 ~/.agents/skills/dev-learn/dev-learn.py init`), or make the folder yourself:
+Every skill uses `~/.claude/devto/` for the voice profile and state. Set `DEVTO_HOME` to use another directory. Create it with `npx @naheel0/dev-skills init` (or `python3 ~/.agents/skills/dev-learn/dev-learn.py init`), or make the folder yourself:
 
 ```bash
 mkdir -p ~/.claude/devto
@@ -95,19 +95,19 @@ After a post has collected data:
 ```bash
 export DEVTO_API_KEY=...   # https://dev.to/settings/extensions
 
-npx dev-skills init             # create devto.db, log.md, weights.json
-npx dev-skills import --apply   # add published posts missing from the log
-npx dev-skills fetch --apply    # fill metrics from the API
+npx @naheel0/dev-skills init             # create devto.db, log.md, weights.json
+npx @naheel0/dev-skills import --apply   # add published posts missing from the log
+npx @naheel0/dev-skills fetch --apply    # fill metrics from the API
 /dev-audit                      # rank by engagement rate, not views
-npx dev-skills audit            # dry-run: what would change
-npx dev-skills audit --apply    # only when you want it
-npx dev-skills report           # follower snapshots + mean engagement
+npx @naheel0/dev-skills audit            # dry-run: what would change
+npx @naheel0/dev-skills audit --apply    # only when you want it
+npx @naheel0/dev-skills report           # follower snapshots + mean engagement
 /dev-post                       # next draft uses the new weights
 ```
 
 The same commands work as `python3 ~/.agents/skills/dev-learn/dev-learn.py <command>` if you skip the wrapper; Claude Code and Windows PowerShell paths are in [`dev-learn/SKILL.md`](skills/dev-learn/SKILL.md). State lives in `devto.db` (SQLite) under `DEVTO_HOME`; the packaged JSON files in the skill folders are seed defaults and are never rewritten. `dev-learn.py` never deletes or archives a formula or tag: a tactic needs at least 3 audited posts, its recency-weighted mean is shrunk toward the account baseline, and it moves only to weight 1.1 (strong), 0.9 (weak) or 1.0 (hold). Slop words in `dev-human/slop.json` stay untouched for manual review. `doctor` checks the key, schema, log and missing sibling skills.
 
-`fetch` reads `GET /api/articles/me/published` (views come from its `page_views_count`, which matched the old per-article `analytics/totals` call exactly, so that endpoint is gone) and `GET /api/users/me`. It writes only into blank cells, except the raw counts and `reach_multiple`, which refresh on every run - a number you typed by hand is never overwritten, while the API's numbers stay current. Reach divides by `followers_at_publish`, the follower count snapshotted the first time a row is fetched, instead of today's growing count. A post under 50 views keeps its engagement cell blank: at 3 views a single reaction reads as 33%, which would outrank a post with 24 views. It gets refetched once it has traffic. dev.to allows 40 keyed GETs per minute; the script paces itself at 1.6s and backs off on HTTP 429. Each `fetch --apply` also records today's follower count (one row per UTC day, stored in `devto.db` and mirrored to `~/.claude/devto/followers.csv`), and `npx dev-skills report` prints that series with the running delta plus mean engagement - the growth/monthly readout.
+`fetch` reads `GET /api/articles/me/published` (views come from its `page_views_count`, which matched the old per-article `analytics/totals` call exactly, so that endpoint is gone) and `GET /api/users/me`. It writes only into blank cells, except the raw counts and `reach_multiple`, which refresh on every run - a number you typed by hand is never overwritten, while the API's numbers stay current. Reach divides by `followers_at_publish`, the follower count snapshotted the first time a row is fetched, instead of today's growing count. A post under 50 views keeps its engagement cell blank: at 3 views a single reaction reads as 33%, which would outrank a post with 24 views. It gets refetched once it has traffic. dev.to allows 40 keyed GETs per minute; the script paces itself at 1.6s and backs off on HTTP 429. Each `fetch --apply` also records today's follower count (one row per UTC day, stored in `devto.db` and mirrored to `~/.claude/devto/followers.csv`), and `npx @naheel0/dev-skills report` prints that series with the running delta plus mean engagement - the growth/monthly readout.
 
 ## Manual install
 
