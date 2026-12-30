@@ -77,7 +77,7 @@ manually. On "yes", record it with the `dev-learn` helper instead of editing
 `log.md` by hand:
 
 ```bash
-python3 ~/.agents/skills/dev-learn/dev-learn.py log-event --kind comment \
+npx dev-skills log-event --kind comment \
   --target follow-up --post "<article title or URL>" --note "posted"
 ```
 
@@ -140,10 +140,10 @@ After publishing comments, note which angle type (correction / snippet /
 question / experience) draws the most replies on the user's own posts.
 Promote that angle in the 3-angle options; demote angles that consistently
 get zero replies. Track it with the `dev-learn` helper, which stores events
-in `devto.db` and shows recent ones in `dev-learn.py report`:
+in `devto.db` and shows recent ones in `npx dev-skills report`:
 
 ```bash
-python3 ~/.agents/skills/dev-learn/dev-learn.py log-event --kind comment \
+npx dev-skills log-event --kind comment \
   --target correction --note "got a reply"
 ```
 

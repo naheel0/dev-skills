@@ -1,0 +1,27 @@
+{
+  "name": "dev-skills",
+  "version": "0.1.5",
+  "description": "Run the dev-skills local dev.to learning loop: init, doctor, import, fetch, audit, report.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "dev-skills": "bin/dev-skills.js"
+  },
+  "files": [
+    "bin",
+    "skills/*/*.md",
+    "skills/*/*.py",
+    "skills/*/*.json"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/naheel0/dev-skills.git"
+  },
+  "homepage": "https://dev-skills.naheel.me",
+  "scripts": {
+    "test": "node --test test_cli.mjs"
+  }
+}

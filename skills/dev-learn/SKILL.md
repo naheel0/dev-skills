@@ -29,11 +29,17 @@ The packaged JSON files in the skill folders (`dev-post/title-formulas.json`, `d
 ## First-time setup
 
 ```bash
-python3 ~/.agents/skills/dev-learn/dev-learn.py init            # create DB/log/weights, check key
-python3 ~/.agents/skills/dev-learn/dev-learn.py init --demo     # try it with 13 sample posts
-python3 ~/.agents/skills/dev-learn/dev-learn.py doctor          # key, schema, log, configs
-python3 ~/.agents/skills/dev-learn/dev-learn.py doctor --online # also calls GET /users/me
+npx dev-skills init            # create DB/log/weights, check key
+npx dev-skills init --demo     # try it with 13 sample posts
+npx dev-skills doctor          # key, schema, log, configs
+npx dev-skills doctor --online # also calls GET /users/me
 ```
+
+The `dev-skills` npm wrapper forwards every command to the Python engine in
+this skill folder, so you do not have to type the script path. If you skip the
+wrapper, use `python3 ~/.agents/skills/dev-learn/dev-learn.py <command>` (or
+`python "$HOME\.agents\skills\dev-learn\dev-learn.py" <command>` in Windows
+PowerShell) instead.
 
 ## Fetch the numbers first
 
@@ -46,8 +52,8 @@ key, `fetch` fills the blank `views`, `reactions`, `comments`,
 export DEVTO_API_KEY=...   # https://dev.to/settings/extensions
 # or put DEVTO_API_KEY=... in ~/.claude/devto/.env - the script loads that
 # file itself, because environment variables do not survive between sessions
-python3 ~/.agents/skills/dev-learn/dev-learn.py fetch          # dry-run
-python3 ~/.agents/skills/dev-learn/dev-learn.py fetch --apply  # write log.md and devto.db
+npx dev-skills fetch          # dry-run
+npx dev-skills fetch --apply  # write log.md and devto.db
 ```
 
 It reads `GET /api/articles/me/published` once for views, reactions and
@@ -63,8 +69,8 @@ where it is obvious (and leaves it blank otherwise), lowercases tags, and
 never overwrites a row you already have:
 
 ```bash
-python3 ~/.agents/skills/dev-learn/dev-learn.py import          # dry-run
-python3 ~/.agents/skills/dev-learn/dev-learn.py import --apply
+npx dev-skills import          # dry-run
+npx dev-skills import --apply
 ```
 
 Engagement and comment rates are withheld until a post passes `MIN_VIEWS` (50)
@@ -89,9 +95,17 @@ mean engagement from the log, logged events, and the current moved weights;
 
 ## Run it
 
-Run the script from the installed `dev-learn` skill directory. `npx skills add
-naheel0/dev-skills` installs to `~/.agents/skills`, the portable directory
-agents discover skills from:
+`npx skills add naheel0/dev-skills` installs the skills to `~/.agents/skills`,
+the portable directory agents discover skills from. Run commands through the
+wrapper from any directory:
+
+```bash
+npx dev-skills audit          # dry-run
+npx dev-skills audit --apply  # apply once
+```
+
+Without the wrapper, run the script from the installed `dev-learn` skill
+directory:
 
 ```bash
 python3 ~/.agents/skills/dev-learn/dev-learn.py audit          # dry-run
@@ -127,11 +141,11 @@ Missing sibling skills are skipped, not fatal: if `dev-profile` is not installed
 Other skills record distribution work in `events` instead of appending free text to `log.md`:
 
 ```bash
-python3 ~/.agents/skills/dev-learn/dev-learn.py add --title "..." --formula "#9" --tags "webdev, python"
-python3 ~/.agents/skills/dev-learn/dev-learn.py log-event --kind comment --target follow-up --post "Post title" --note "posted"
-python3 ~/.agents/skills/dev-learn/dev-learn.py log-event --kind reply --target correction --post "Post title"
-python3 ~/.agents/skills/dev-learn/dev-learn.py log-event --kind profile --target bio --note fix
-python3 ~/.agents/skills/dev-learn/dev-learn.py log-event --kind slop --target "delve" --note "recurring"
+npx dev-skills add --title "..." --formula "#9" --tags "webdev, python"
+npx dev-skills log-event --kind comment --target follow-up --post "Post title" --note "posted"
+npx dev-skills log-event --kind reply --target correction --post "Post title"
+npx dev-skills log-event --kind profile --target bio --note fix
+npx dev-skills log-event --kind slop --target "delve" --note "recurring"
 ```
 
 Kinds: `comment`, `reply`, `profile`, `slop`, `custom`. For `profile`, `--target` must be a rubric item id and `--note` must be `fix` or `skip`. `add` upserts by title/canonical and canonicalizes the formula ID; unknown formula names fail with the valid list.

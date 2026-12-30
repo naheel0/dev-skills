@@ -35,9 +35,9 @@ live state lives in `devto.db` under `DEVTO_HOME` (seeded from `rubric.json`).
 Record each applied fix or skip so `dev-learn.py audit` can count them:
 
 ```bash
-python3 ~/.agents/skills/dev-learn/dev-learn.py log-event --kind profile \
+npx dev-skills log-event --kind profile \
   --target <rubric item id> --note fix
-python3 ~/.agents/skills/dev-learn/dev-learn.py log-event --kind profile \
+npx dev-skills log-event --kind profile \
   --target <rubric item id> --note skip
 ```
 

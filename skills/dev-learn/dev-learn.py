@@ -1525,10 +1525,10 @@ def init_cmd(demo: bool = False, import_flag: bool = False):
     if import_flag:
         import_articles(apply=True)
     print("Next steps:")
-    print(f"  python3 <skills>/dev-learn/dev-learn.py import --apply   # add existing published posts")
-    print(f"  python3 <skills>/dev-learn/dev-learn.py fetch --apply    # fill metrics from dev.to")
-    print(f"  python3 <skills>/dev-learn/dev-learn.py audit            # dry-run; add --apply to write weights")
-    print(f"  python3 <skills>/dev-learn/dev-learn.py report           # growth readout")
+    print("  npx dev-skills import --apply   # add existing published posts")
+    print("  npx dev-skills fetch --apply    # fill metrics from dev.to")
+    print("  npx dev-skills audit            # dry-run; add --apply to write weights")
+    print("  npx dev-skills report           # growth readout")
 
 
 def missing_siblings() -> list:

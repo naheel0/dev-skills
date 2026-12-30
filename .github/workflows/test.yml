@@ -38,3 +38,4 @@ jobs:
       - run: python -W error::DeprecationWarning -m unittest -v test_dev_learn
       - run: python -W error::DeprecationWarning -m unittest -v test_dev_human
       - run: python -W error::DeprecationWarning -m unittest -v test_contract
+      - run: node --test test_cli.mjs
