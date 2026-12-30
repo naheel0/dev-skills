@@ -92,8 +92,15 @@ Reply "yes" to log it, or tell me what to change.
 
 **6. Never post automatically.** dev.to's v1 API exposes comments read-only
 (`GET /api/comments?a_id=`, `GET /api/comments/{id}`); there is no
-comment-create endpoint. The user pastes, and on "yes" the reply is appended
-to `~/.claude/devto/log.md`.
+comment-create endpoint. The user pastes, and on "yes" record it with the
+`dev-learn` helper (stored as an event in `devto.db`, shown by `report`):
+
+```bash
+python3 ~/.agents/skills/dev-learn/dev-learn.py log-event --kind reply \
+  --target answer --post "<post title or URL>"
+```
+
+Do not append replies to the posts table in `log.md`.
 
 ## Threading rules
 
@@ -151,8 +158,10 @@ on npm 7+. I've updated the post with the `npm ci` step.
 ## Self-improvement
 
 Track which reply types draw a follow-up: correction, snippet, or question.
-Note it in `~/.claude/devto/log.md`. Replies are not exposed by the Forem API,
-so this is manual observation - do not claim engagement numbers for it.
+Record each sent reply with `dev-learn.py log-event --kind reply --target
+<correction|snippet|question> --post "<title or URL>"`; recent events show up
+in `dev-learn.py report`. Replies are not exposed by the Forem API, so this
+is manual observation - do not claim engagement numbers for it.
 
 ## Skipped
 

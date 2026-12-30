@@ -23,14 +23,18 @@ feed ranking (reactions, then comments), and syndication best practices
    elsewhere), infer the voice from those, and write the file. Do not skip
    this and do not invent a voice. An article in the wrong voice is worse
    than no article.
-2. Read `title-formulas.json` and `tag-suggestions.json` in this folder.
+2. Read `title-formulas.json` and `tag-suggestions.json` in this folder. If
+   `~/.claude/devto/weights.json` (or `DEVTO_HOME/weights.json`) exists, its
+   `formulas[].weight` and `tags.broad`/`tags.niche` weights override the
+   packaged defaults - those are the learned weights from `dev-learn.py`.
 3. If the idea is thin - "post about AI" - do not pad it. Ask one batched
    question: what happened, to whom, and what did it cost or return. An
    article needs one specific true thing. Get it before writing.
 4. Check `~/.claude/devto/log.md` if it exists - avoid repeating the same
    tag stack or title formula two posts in a row unless the user asks.
    Tag and formula suggestions are weighted by `dev-learn.py` audit results
-   (higher weight = more likely to be suggested).
+   (1.1 promoted, 1.0 hold, 0.9 demoted; higher weight is more likely to be
+   suggested).
 
 ## The shape
 
@@ -73,7 +77,7 @@ ship and why, in one sentence.
 **3. Humanize it.** Run the draft through `/dev-human` before showing it.
 Every article from this skill ships humanized.
 
-**4. Pick tags.** Up to 4 tags from `tag-suggestions.json` — 4 is the max,
+**4. Pick tags.** Up to 4 tags from `tag-suggestions.json` (weights overridden by `weights.json`) — 4 is the max,
 not a quota; 3 is valid. Mix 2–3 broad
 (#javascript, #webdev, #beginners, #tutorial, #programming) + 1–2 niche
 (#react, #deno, #a11y, #graphql, #mcp). Flag `{{cover image URL}}` if missing.
@@ -84,7 +88,7 @@ Rich+Markdown editor uses the gear icon). Then, underneath:
 
 ```
 POST READY
-title:     #17 Build X in N Steps
+title:     #2 How To · Build X in N Steps
 length:    1,240 words · ~5 min read
 humanizer: 6 artefacts stripped, human score 86 PASS
 description: one ~150-char summary — dev.to uses it as the meta description
@@ -121,14 +125,20 @@ is `main_image` (a wrong name returns 200 and drops the cover with no error),
 tags must be sent as an array on `PUT`, and `DELETE /api/articles` has no
 route. Comments are read-only - `POST /api/comments` returns 404, so
 `/dev-comment` drafts get posted by hand.
-On "yes", append the post to `~/.claude/devto/log.md` with the date, title,
-formula_id, tags, cover, canonical, series, published, and first line.
-Leave `views`, `reactions`, `comments`, `followers_at_publish`,
-`engagement_rate`, `comment_ratio`, `reach_multiple`, `human_score`, and
-`audit_rank` blank — `dev-learn.py fetch` fills the numbers and `/dev-audit`
-fills the rest after the post has collected data. Once ten posts are audited, tell the user they can run the
-`dev-learn` skill to re-weight formulas and tags. Do not run it for them -
-they decide when and how.
+On "yes", record the post with the `dev-learn` helper (from
+`skills/dev-learn/`): `dev-learn.py add --title "<title>" --formula "#9"
+--tags "webdev, python" --cover "<url>" --canonical "<url or ->" --series
+"<name or ->" --published draft --human-score <score> --first-line "<line>"`.
+That writes one row into `devto.db` and `log.md` with the date, title,
+formula_id, tags, cover, canonical, series, published, human_score and first
+line. If the helper is not installed, append the row to
+`~/.claude/devto/log.md` using the 18-column header in the README and leave
+`views`, `reactions`, `comments`, `followers_at_publish`, `engagement_rate`,
+`comment_ratio`, `reach_multiple`, and `audit_rank` blank —
+`dev-learn.py fetch` fills the numbers and `/dev-audit` fills the rest after
+the post has collected data. Once ten posts are audited, tell the user they
+can run the `dev-learn` skill to re-weight formulas and tags. Do not run it
+for them - they decide when and how.
 
 ## Rules that make the difference
 
@@ -196,11 +206,11 @@ they decide when and how.
 
 ```
 TITLES
-1. #12 Comparison    I cut proposal time from 5 hours to 20 minutes with one script
-2. #3  Mistake        For two years I charged clients for hours I wasted formatting
-3. #10 List          5 ways to automate proposals without hiring a VA
+1. #9  Comparison          I cut proposal time from 5 hours to 20 minutes with one script
+2. #3  Mistake             For two years I charged clients for hours I wasted formatting
+3. #1  Numbered Listicle   5 ways to automate proposals without hiring a VA
 
-Shipping #12: the ratio is believable and the number is yours.
+Shipping #9: the ratio is believable and the number is yours.
 
 # I cut proposal time from 5 hours to 20 minutes with one script
 
@@ -220,7 +230,7 @@ ai_disclosure_level: some_ai
 ```
 
 POST READY
-title:     #12 Comparison · I cut proposal time from 5 hours to 20 minutes with one script
+title:     #9 Comparison · I cut proposal time from 5 hours to 20 minutes with one script
 length:    1,240 words · ~5 min read
 humanizer: 6 artefacts stripped, human score 86 PASS
 tags:      javascript, automation, productivity, webdev

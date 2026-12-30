@@ -50,13 +50,13 @@ log.md --> dev-learn.py fetch --> /dev-audit --> dev-learn.py audit --apply --> 
                                  not views
 ```
 
-Two deliberate limits: `fetch` needs a dev.to API key, and `audit --apply` rewrites weight files, so it only runs when you ask. Nothing here posts to dev.to on its own.
+Two deliberate limits: `fetch` needs a dev.to API key, and `audit --apply` writes new weights, so it only runs when you ask. Nothing here posts to dev.to on its own.
 
 Every platform claim in these skills - reading speed, tag limits, the reaction weighting, reaction decay, comment threading, the analytics endpoints - was taken from the Forem source or a live `api/articles` response, not from blog posts about dev.to.
 
 ## First-time setup
 
-Both agents use `~/.claude/devto/` for the voice profile and post log. Create it if needed:
+Every skill uses `~/.claude/devto/` for the voice profile and state. Set `DEVTO_HOME` to use another directory. Create it with `dev-learn.py init`, or make the folder yourself:
 
 ```bash
 mkdir -p ~/.claude/devto
@@ -70,16 +70,16 @@ New-Item -ItemType Directory -Force "$HOME\.claude\devto" | Out-Null
 
 **`voice.md`** - your voice profile. `/dev-post` will ask for three of your own past posts and write this file if it does not exist. Do not skip it; a draft in the wrong voice is worse than no draft.
 
-**`log.md`** - your post history. This is the data `/dev-audit` and `dev-learn.py` read. Start it with this header and append one row per post:
+**`log.md`** - your post history, a human-readable mirror of the `devto.db` database that `dev-learn.py` keeps in sync. Start it with this header and append one row per post (or let `dev-learn.py add` write the row):
 
 ```markdown
 # dev.to post log
 
-| date | title | formula_id | tags | cover | canonical | series | published | engagement_rate | comment_ratio | reach_multiple | human_score | audit_rank | first line |
-|------|-------|------------|------|-------|-----------|--------|-----------|-----------------|---------------|----------------|-------------|------------|------------|
+| date | title | formula_id | tags | cover | canonical | series | published | views | reactions | comments | followers_at_publish | engagement_rate | comment_ratio | reach_multiple | human_score | audit_rank | first line |
+|------|-------|------------|------|-------|-----------|--------|-----------|-------|-----------|----------|----------------------|-----------------|---------------|----------------|-------------|------------|------------|
 ```
 
-`/dev-post` appends the date, title, formula, tags, and metadata. `/dev-audit` fills in the engagement metrics later. `dev-learn.py` counts only posts with a valid engagement rate toward the 10-post minimum. Each post is applied once, so rerunning the same log will not increase weights again.
+`/dev-post` records the date, title, formula, tags, and metadata. `/dev-audit` fills in the engagement metrics later, and `fetch` fills the API numbers. `dev-learn.py` counts only posts with a valid engagement rate toward the 10-post minimum. Weights are recomputed from the evidence, so rerunning the same log does not move them again; a formula or tag needs at least 3 audited posts before its own weight can move.
 
 ## The learning loop
 
@@ -88,7 +88,9 @@ After a post has collected data:
 ```bash
 export DEVTO_API_KEY=...   # https://dev.to/settings/extensions
 
-python3 ~/.agents/skills/dev-learn/dev-learn.py fetch --apply   # fill metrics from the API
+python3 ~/.agents/skills/dev-learn/dev-learn.py init             # create devto.db, log.md, weights.json
+python3 ~/.agents/skills/dev-learn/dev-learn.py import --apply   # add published posts missing from the log
+python3 ~/.agents/skills/dev-learn/dev-learn.py fetch --apply    # fill metrics from the API
 /dev-audit                                                                # rank by engagement rate, not views
 python3 ~/.agents/skills/dev-learn/dev-learn.py audit            # dry-run: what would change
 python3 ~/.agents/skills/dev-learn/dev-learn.py audit --apply    # only when you want it
@@ -96,9 +98,9 @@ python3 ~/.agents/skills/dev-learn/dev-learn.py report           # follower snap
 /dev-post                                                                # next draft uses the new weights
 ```
 
-For Claude Code and Windows PowerShell paths, see [`dev-learn/SKILL.md`](skills/dev-learn/SKILL.md). `dev-learn.py` never deletes a formula or tag - it moves zero-weight entries to `archive`. Slop words in `dev-human/slop.json` stay untouched for manual review.
+For Claude Code and Windows PowerShell paths, see [`dev-learn/SKILL.md`](skills/dev-learn/SKILL.md). State lives in `devto.db` (SQLite) under `DEVTO_HOME`; the packaged JSON files in the skill folders are seed defaults and are never rewritten. `dev-learn.py` never deletes or archives a formula or tag: a tactic needs at least 3 audited posts, its recency-weighted mean is shrunk toward the account baseline, and it moves only to weight 1.1 (strong), 0.9 (weak) or 1.0 (hold). Slop words in `dev-human/slop.json` stay untouched for manual review. `doctor` checks the key, schema, log and missing sibling skills.
 
-`fetch` reads `GET /api/articles/me/published` (views come from its `page_views_count`, which matched the old per-article `analytics/totals` call exactly, so that endpoint is gone) and `GET /api/users/me`. It writes only into blank cells, except the raw counts and `reach_multiple`, which refresh on every run - a number you typed by hand is never overwritten, while the API's numbers stay current. Reach divides by `followers_at_publish`, the follower count snapshotted the first time a row is fetched, instead of today's growing count. A post under 50 views keeps its engagement cell blank: at 3 views a single reaction reads as 33%, which would outrank a post with 24 views. It gets refetched once it has traffic. dev.to allows 40 keyed GETs per minute; the script paces itself at 1.6s and backs off on HTTP 429. Each `fetch --apply` also appends today's follower count to `~/.claude/devto/followers.csv` (one row per UTC day), and `python3 dev-learn.py report` prints that series with the running delta plus mean engagement - the growth/monthly readout.
+`fetch` reads `GET /api/articles/me/published` (views come from its `page_views_count`, which matched the old per-article `analytics/totals` call exactly, so that endpoint is gone) and `GET /api/users/me`. It writes only into blank cells, except the raw counts and `reach_multiple`, which refresh on every run - a number you typed by hand is never overwritten, while the API's numbers stay current. Reach divides by `followers_at_publish`, the follower count snapshotted the first time a row is fetched, instead of today's growing count. A post under 50 views keeps its engagement cell blank: at 3 views a single reaction reads as 33%, which would outrank a post with 24 views. It gets refetched once it has traffic. dev.to allows 40 keyed GETs per minute; the script paces itself at 1.6s and backs off on HTTP 429. Each `fetch --apply` also records today's follower count (one row per UTC day, stored in `devto.db` and mirrored to `~/.claude/devto/followers.csv`), and `python3 dev-learn.py report` prints that series with the running delta plus mean engagement - the growth/monthly readout.
 
 ## Manual install
 
@@ -129,10 +131,10 @@ Python 3.9+ for `/dev-learn`, `/dev-human` and the `/dev-audit` handoff. `/dev-p
 ## Tests
 
 ```bash
-python -m unittest -v test_dev_learn test_dev_human
+python -m unittest -v test_dev_learn test_dev_human test_contract
 ```
 
-30 tests, run on Python 3.9 and 3.14 in CI. They cover the learning loop's arithmetic and idempotency, the API client (the 429 retry, bodyless errors, and the fetch orchestration: one call per endpoint, filled rows left alone), the view floor that keeps a 3-view post from outranking a real one, and the humanizer's calibration - the five checks are tuned against 38 live dev.to articles so ordinary human writing passes instead of failing.
+Tests run on Linux, Windows and macOS with Python 3.9 and 3.14 in CI. They cover the evidence-gated learning rule and its idempotency, migration from the old log and JSON state, the API client (the 429 retry, bodyless errors, and the fetch orchestration: one call per endpoint, filled rows left alone), the view floor that keeps a 3-view post from outranking a real one, log/table safety, the event ledger, the humanizer's protection of code/URLs/front matter and its calibration against live dev.to articles, and doc/state contracts such as canonical formula IDs and the log header.
 
 ## License
 

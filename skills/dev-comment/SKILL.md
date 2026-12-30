@@ -73,7 +73,16 @@ Reply "yes" to log it, or tell me what to change.
 **5. Never post automatically.** dev.to's public API (v1) exposes comment
 read-only (`GET /api/comments?a_id=`, `GET /api/comments/{id}`). There is no
 comment-create endpoint. The user pastes it into the dev.to comment box
-manually. On "yes", append to `~/.claude/devto/log.md`.
+manually. On "yes", record it with the `dev-learn` helper instead of editing
+`log.md` by hand:
+
+```bash
+python3 ~/.agents/skills/dev-learn/dev-learn.py log-event --kind comment \
+  --target follow-up --post "<article title or URL>" --note "posted"
+```
+
+If `dev-learn` is not installed, note it in the user's own tracker; do not
+append to the posts table in `log.md`.
 
 ## Rules that make the difference
 
@@ -130,9 +139,16 @@ humanizer: 2 artefacts stripped, human score 85 PASS
 After publishing comments, note which angle type (correction / snippet /
 question / experience) draws the most replies on the user's own posts.
 Promote that angle in the 3-angle options; demote angles that consistently
-get zero replies. Track in `~/.claude/devto/log.md` if you want per-comment
-analytics (comment replies are not exposed by the Forem API, so this is
-manual observation).
+get zero replies. Track it with the `dev-learn` helper, which stores events
+in `devto.db` and shows recent ones in `dev-learn.py report`:
+
+```bash
+python3 ~/.agents/skills/dev-learn/dev-learn.py log-event --kind comment \
+  --target correction --note "got a reply"
+```
+
+Comment replies are not exposed by the Forem API, so this is manual
+observation; do not edit the posts table in `log.md` for comment events.
 
 ## Skipped
 

@@ -17,12 +17,17 @@ no plan. This builds it. Run it weekly, before drafting anything.
 
 Read these, in this order:
 
-1. `~/.claude/devto/log.md` - what was already published, and its metrics.
-2. The `dev-post` skill's `title-formulas.json` - `formulas[].weight`, `uses`,
-   `wins`. It sits in that skill's folder, next to `SKILL.md`.
-3. The same folder's `tag-suggestions.json` - `broad`/`niche` tags and `max`.
-4. The `dev-profile` skill's `rubric.json` if the user is also growing their
-   profile.
+1. `~/.claude/devto/log.md` (or `DEVTO_HOME/log.md`) - what was already
+   published, and its metrics.
+2. `~/.claude/devto/weights.json` if it exists - the learned weights written by
+   `dev-learn.py audit --apply`. It carries `formulas[].weight`, `uses`, `wins`,
+   `verdict` and the tag weights plus `max`. Alternatively run
+   `dev-learn.py status --json` and read that.
+3. The `dev-post` skill's `title-formulas.json` and `tag-suggestions.json` -
+   the seed defaults (`broad`/`niche` tags and `max`) used when no
+   `weights.json` exists yet.
+4. The `dev-profile` skill's `rubric.json` and `devto.db` profile events if
+   the user is also growing their profile.
 
 If fewer than 10 posts are audited, every weight is still 1.0. Say so
 plainly - the plan is then built on defaults, not on evidence. Do not present
@@ -61,19 +66,19 @@ WEEK OF 2027-01-11
 basis:     12 audited posts (weights learned 2026-12-02)
 cadence:   2 posts
 
-slot 1  Tue 09:00  formula #12 Comparison  "X vs Y" (weight 1.3, 3 wins)
+slot 1  Tue 09:00  formula #9 Comparison       "X vs Y" (weight 1.1, promoted)
         angle:   the cost you actually paid, with a number
-        tags:    javascript, webdev, tutorial            (3 of 4)
+        tags:    python, webdev, tutorial                (3 of 4)
         flare:   #discuss
         reply:   Tue 12:00 - 13:00, first hour matters most
 
-slot 2  Thu 09:00  formula #5 War Story        (weight 1.1, 1 win)
+slot 2  Thu 09:00  formula #4 Personal Story   (weight 1.0, held)
         angle:   the outage and what the postmortem missed
         tags:    programming, career, discuss            (3 of 4, no flare)
         flare:   none - #discuss already used this week
         reply:   Thu 12:00 - 13:00
 
-skipped:  #1 Numbered Listicle (weight 0.7 - 0 wins in 4 tries)
+skipped:  #1 Numbered Listicle (weight 0.9 - demoted after 5 audited uses)
           4th tag on slot 1 (dilutes nothing, adds nothing)
 ```
 
@@ -108,8 +113,9 @@ only decides what they are.
   cut off at the second idea.
 - **Plan the reply window, not just the publish time.** A post published into
   silence stays silent.
-- **Demote honestly.** A formula with `uses >= 3` and `wins == 0` is evidence,
-  not bad luck. Stop scheduling it.
+- **Demote honestly.** A formula or tag demoted to weight 0.9 had at least
+  3 audited uses and a shrunk mean at or below half the account baseline.
+  Stop scheduling it unless the substance genuinely fits.
 - **Never schedule a post the user has no first-hand material for.** The
   formula is a container; the substance has to exist.
 - **Skip the week rather than pad it.** "Nothing worth posting" is a valid

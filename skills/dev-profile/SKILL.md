@@ -30,13 +30,22 @@ Read `rubric.json` in this folder. Thirteen items, 100 points, each with what
 full marks looks like. Score every item, show the table, and give the total.
 Be honest - most profiles land in the 30s and 50s on the first pass.
 
-Each rubric item carries a `weight` (starts at 1.0) in `rubric.json`.
-After auditing 10 or more profiles, the `dev-learn` script's dry-run review
-flags which items users actually fix vs skip. Re-weight manually based on that
-data - the script flags items but does not auto-reweight (follower growth now
-lands in `~/.claude/devto/followers.csv`, but the rubric is not re-derived from
-it). Show the user
-the flags and let them decide what changes; do not run `--apply` unprompted.
+Each rubric item carries a seed `weight` (starts at 1.0) in `rubric.json`; the
+live state lives in `devto.db` under `DEVTO_HOME` (seeded from `rubric.json`).
+Record each applied fix or skip so `dev-learn.py audit` can count them:
+
+```bash
+python3 ~/.agents/skills/dev-learn/dev-learn.py log-event --kind profile \
+  --target <rubric item id> --note fix
+python3 ~/.agents/skills/dev-learn/dev-learn.py log-event --kind profile \
+  --target <rubric item id> --note skip
+```
+
+The dry-run review reports fixes/skips per item and never auto-reweights; it
+does not re-derive the rubric from follower growth either. Show the user the
+counts and let them decide what changes; do not run `--apply` unprompted.
+User-level weights live in `~/.claude/devto/weights.json`, not in the
+packaged `rubric.json`.
 
 ```
 PROFILE SCORE  47/100

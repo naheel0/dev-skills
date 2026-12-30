@@ -68,7 +68,7 @@ gear icon. Then:
 
 ```
 POST READY
-title:     #12 Comparison · Adapted title
+title:     #9 Comparison · Adapted title
 length:    1,100 words · ~4 min read
 humanizer: 5 artefacts stripped, human score 84 PASS
 description: one ~150-char meta description for the syndicated copy
@@ -84,8 +84,12 @@ Reply "yes" to log it, or tell me what to change.
 
 **7. Never publish automatically.** Copy-paste into dev.to editor, OR use
 Forem API `POST /api/articles` if `DEVTO_API_KEY` is present (deferred feature).
-Record `canonical` and `series` in `~/.claude/devto/log.md` so `/dev-learn`
-can track whether syndicated posts (canonical set) underperform native ones.
+Record `canonical` and `series` with the `dev-learn` helper so `/dev-learn`
+can compare syndicated posts (canonical set) against native ones:
+`dev-learn.py add --title "<title>" --formula "<id>" --tags "<tags>" --cover
+"<url>" --canonical "<source URL>" --series "<series or ->" --published draft`.
+If `dev-learn` is not installed, append the row to `~/.claude/devto/log.md`
+with the 18-column header from the README.
 
 ## Rules
 

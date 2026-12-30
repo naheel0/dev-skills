@@ -16,15 +16,24 @@ eyeball this.
 
 ```
 python3 humanize.py draft.txt --report   # clean it, show what changed
-python3 detect.py draft.txt              # score it, five checks
+python3 humanize.py draft.txt --diff     # unified diff of the edits
+python3 humanize.py draft.txt --check    # exit 1 if it would change
+python3 detect.py draft.txt              # score it, five checks + structural flags
 python3 detect.py before.txt after.txt   # prove the delta
+python3 detect.py draft.txt --json       # machine-readable scores and flags
 ```
 
-Both read `slop.json`, which is the lexicon: 100+ stock words and phrases
-with plain-English replacements, 17 invisible character classes, 11
-typographic substitutions, and 11 structural tells. It is meant to be
-edited. If the user has a word they always use that the lexicon strips,
-remove it from the file.
+Both read `slop.json`, the lexicon: 63 stock words and phrases with
+plain-English replacements, 9 invisible character classes, 5 typographic
+substitutions, and 8 structural tells. It is meant to be edited. Edit the
+packaged file, or add a user overlay at `~/.claude/devto/slop.json`
+(`DEVTO_HOME/slop.json`): `replacements` merge with the packaged list and other
+keys override it. If the user has a word they always use that the lexicon
+strips, remove it from the file or overlay a replacement to itself.
+
+`humanize.py` only edits prose. Fenced code blocks, inline code, URLs, HTML
+tags and YAML front matter are kept byte-for-byte; `detect.py` also ignores
+them when scoring and flagging.
 
 ## What gets fixed automatically
 
@@ -57,7 +66,9 @@ of a sentence needs judgement:
 - Hashtag walls
 - Reflex engagement bait: "Thoughts?", "Agree?", "Who else?"
 - Uniform sentence length and uniform bullet length
-- Code blocks without surrounding context (every snippet needs intro text)
+
+Also check by hand that every code block has context text before it - that one
+is not auto-flagged.
 
 That list is your job. Rewrite each flagged line by hand, keeping the
 meaning, then re-run `detect.py`. This is the part that moves the score from
@@ -104,16 +115,20 @@ user's behalf, and do not tell a user their text is undetectable.
    go again. Two rounds is normal. Five means the draft was written by
    formula, and the fix is a different draft, not more passes.
 5. Show the user the cleaned text and the score. Never the score alone.
-6. After publishing, record the `human_score` in `~/.claude/devto/log.md`
-   for that post. `/dev-learn` uses it to track whether humanized drafts
-   outperform non-humanized ones.
+6. After publishing, record the `human_score` in the post's `log.md` row
+   (or via `dev-learn.py add --human-score <score>`). `dev-learn.py audit`
+   reports the descriptive present/absent lever for human scores; it never
+   auto-reweights from it.
 
 ## Self-improvement: slop learning
 
 `slop.json` does **not** auto-expand — slop words are voice-specific. After
 several `humanize.py --report` runs, note which slop words keep reappearing.
-Add them manually to `slop.json` replacements, or remove words the user
-consistently re-adds. Run the packaged `dev-learn.py status` script to review current coverage.
+Add them manually to the packaged `slop.json` replacements or the user overlay
+at `~/.claude/devto/slop.json`; record recurring ones with
+`dev-learn.py log-event --kind slop --target "<phrase>" --note "recurring"`.
+`dev-learn.py status` shows current weights and audit coverage; the slop
+lexicon itself is never rewritten automatically.
 
 ## dev.to-specific notes
 

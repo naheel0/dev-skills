@@ -182,5 +182,106 @@ class CalibrationTests(unittest.TestCase):
         self.assertGreater(detect.fingerprint(clean), detect.fingerprint(dirty))
 
 
+class ProtectionTests(unittest.TestCase):
+    """Slop inside code, URLs, HTML or front matter must survive untouched."""
+
+    DIRTY = (
+        "---\n"
+        "title: delve into robust things\n"
+        "description: seamless \u2014 draft\n"
+        "---\n"
+        "Delve into this robust guide \u2014 it's seamless.\n\n"
+        "```python\n"
+        "# delve robust seamless\n"
+        "print('delve \u2014 robust')\n"
+        "```\n\n"
+        "Use `delve` and call https://example.com/delve?q=robust now.\n"
+        "<img data-x=\"delve\" alt=\"robust\"> end.\n"
+    )
+
+    def test_all_five_protected_spans_stay_byte_for_byte_identical(self):
+        before = [chunk for protected, chunk in humanize.split_protected(self.DIRTY) if protected]
+        self.assertEqual(len(before), 5)
+        clean, info = humanize.humanize(self.DIRTY, report=True)
+        after = [chunk for protected, chunk in humanize.split_protected(clean) if protected]
+        self.assertEqual(before, after)
+        self.assertEqual(info["protected_spans"], 5)
+        # The prose was still cleaned.
+        self.assertIn("Explore into this strong guide, it's smooth.", clean)
+        self.assertNotIn("Delve into", clean)
+        self.assertIn("delve", info["slop_hits"])
+
+    def test_detect_scores_prose_only_and_keeps_structural_flags_out_of_code(self):
+        code_only = "```python\n" + ("delve robust seamlessly " * 40) + "\n```\n"
+        self.assertEqual(detect.slop_density(code_only), 100)
+        self.assertEqual(detect.structural_flags(
+            "```\nIt's not just about speed, it's about reliability. \U0001F680\n```\n"), [])
+        flags = detect.structural_flags("It's not just about speed, it's about reliability. \U0001F680\n")
+        names = {flag["tell"] for flag in flags}
+        self.assertTrue(any("not just" in name for name in names), flags)
+        self.assertTrue(any("rocket" in name for name in names), flags)
+
+    def test_cli_check_and_diff_modes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            dirty = Path(temp) / "dirty.txt"
+            clean = Path(temp) / "clean.txt"
+            out = Path(temp) / "out.txt"
+            dirty.write_text("We will delve into it.\n", encoding="utf-8")
+            clean.write_text("We will look into it.\n", encoding="utf-8")
+
+            check = subprocess.run(
+                [sys.executable, str(SKILL / "humanize.py"), str(dirty), "--check"],
+                capture_output=True, text=True, check=False)
+            self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
+            self.assertIn("would change", check.stdout)
+            ok = subprocess.run(
+                [sys.executable, str(SKILL / "humanize.py"), str(clean), "--check"],
+                capture_output=True, text=True, check=False)
+            self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+            self.assertIn("clean", ok.stdout)
+
+            diff = subprocess.run(
+                [sys.executable, str(SKILL / "humanize.py"), str(dirty), "--diff"],
+                capture_output=True, text=True, check=False)
+            self.assertEqual(diff.returncode, 0, diff.stderr)
+            self.assertIn("-We will delve into it.", diff.stdout)
+            self.assertIn("+We will explore into it.", diff.stdout)
+
+            written = subprocess.run(
+                [sys.executable, str(SKILL / "humanize.py"), str(dirty), "-o", str(out), "--report"],
+                capture_output=True, text=True, check=False)
+            self.assertEqual(written.returncode, 0, written.stderr)
+            self.assertIn("Slop hits: 1", written.stdout)
+            self.assertEqual(out.read_text(encoding="utf-8").strip(), "We will explore into it.")
+
+    def test_detect_json_output_is_machine_readable(self):
+        import json
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "draft.txt"
+            path.write_text(HUMAN, encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(SKILL / "detect.py"), str(path), "--json"],
+                capture_output=True, text=True, encoding="utf-8", check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual(set(data), {"before", "after"})
+        self.assertIn("structural", data["before"])
+        self.assertIn("verdict", data["before"])
+
+    def test_cp1252_console_does_not_crash_on_unicode_output(self):
+        import os
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "draft.txt"
+            path.write_text("He said \u201cdone\u201d \u2014 then delve.", encoding="utf-8")
+            env = dict(os.environ)
+            env["PYTHONIOENCODING"] = "cp1252"
+            for script, args in (("humanize.py", ["--diff"]), ("detect.py", [])):
+                result = subprocess.run(
+                    [sys.executable, str(SKILL / script), str(path)] + args,
+                    capture_output=True, encoding="utf-8", env=env, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -65,22 +65,63 @@
     "last but not least": "finally"
   },
   "invisible_chars": [
-    "zero-width space", "zero-width joiner", "word joiner", "soft hyphen",
-    "byte-order mark", "unicode tag character", "non-breaking space",
+    "zero-width space",
+    "zero-width joiner",
+    "word joiner",
+    "soft hyphen",
+    "byte-order mark",
+    "unicode tag character",
+    "other format characters",
+    "non-breaking space",
     "narrow no-break space"
   ],
   "typography": [
-    "em dash to comma", "en dash to hyphen", "curly quotes to straight",
-    "ellipsis to three dots", "bullet character to hyphen"
+    "em dash to comma",
+    "en dash to hyphen",
+    "curly quotes to straight",
+    "ellipsis to three dots",
+    "bullet character to hyphen"
   ],
   "structural_tells": [
-    "it's not just X, it's Y",
-    "not only X but also Y",
-    "rule-of-three triads",
-    "rhetorical one-word question lines",
-    "rocket, fire, bulb, sparkle and dart emoji",
-    "hashtag walls",
-    "reflex engagement bait: Thoughts?, Agree?, Who else?",
-    "uniform sentence length and uniform bullet length"
+    {
+      "name": "it's not just X, it's Y",
+      "pattern": "\\bnot (?:just|only) (?:about )?[^.!?\\n]{1,60}?[,;]?\\s*(?:it'?s|it is)\\b[^.!?\\n]{1,60}",
+      "advice": "State Y directly; drop the setup."
+    },
+    {
+      "name": "not only X but also Y",
+      "pattern": "\\bnot only\\b[^.!?\\n]{1,80}\\bbut also\\b",
+      "advice": "Say both things plainly."
+    },
+    {
+      "name": "rule-of-three triads",
+      "pattern": "\\b[\\w-]+,\\s+[\\w-]+,\\s+and\\s+[\\w-]+\\b",
+      "advice": "Keep the triad only if all three items are real; otherwise cut to the one that matters."
+    },
+    {
+      "name": "rhetorical one-word question lines",
+      "pattern": "(?m)^[ \\t]*(?:[A-Z][\\w'-]*[ \\t]+){0,2}[A-Za-z][\\w'-]*\\?[ \\t]*$",
+      "advice": "Fold the question into a full sentence or answer it."
+    },
+    {
+      "name": "rocket, fire, bulb, sparkle and dart emoji",
+      "pattern": "[\\U0001F680\\U0001F525\\U0001F4A1\\u2728\\U0001F3AF]",
+      "advice": "Cut decorative emoji; they read as engagement bait."
+    },
+    {
+      "name": "hashtag walls",
+      "pattern": "(?:\\s*#[A-Za-z][A-Za-z0-9_]+){4,}",
+      "advice": "dev.to tags live in the tag field, not the body."
+    },
+    {
+      "name": "reflex engagement bait: Thoughts?, Agree?, Who else?",
+      "pattern": "(?i)\\b(?:thoughts|agree|who else|what do you think|am i wrong|change my mind)\\s*\\?",
+      "advice": "Replace with a question only this article could ask."
+    },
+    {
+      "name": "uniform sentence length and uniform bullet length",
+      "check": "uniform",
+      "advice": "Vary sentence length; merge or split a few lines."
+    }
   ]
 }
