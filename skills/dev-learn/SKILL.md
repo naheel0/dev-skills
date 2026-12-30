@@ -29,10 +29,10 @@ The packaged JSON files in the skill folders (`dev-post/title-formulas.json`, `d
 ## First-time setup
 
 ```bash
-npx @naheel0/dev-skills init            # create DB/log/weights, check key
-npx @naheel0/dev-skills init --demo     # try it with 13 sample posts
-npx @naheel0/dev-skills doctor          # key, schema, log, configs
-npx @naheel0/dev-skills doctor --online # also calls GET /users/me
+npx naheel0/dev-skills init            # create DB/log/weights, check key
+npx naheel0/dev-skills init --demo     # try it with 13 sample posts
+npx naheel0/dev-skills doctor          # key, schema, log, configs
+npx naheel0/dev-skills doctor --online # also calls GET /users/me
 ```
 
 The `dev-skills` npm wrapper forwards every command to the Python engine in
@@ -52,8 +52,8 @@ key, `fetch` fills the blank `views`, `reactions`, `comments`,
 export DEVTO_API_KEY=...   # https://dev.to/settings/extensions
 # or put DEVTO_API_KEY=... in ~/.claude/devto/.env - the script loads that
 # file itself, because environment variables do not survive between sessions
-npx @naheel0/dev-skills fetch          # dry-run
-npx @naheel0/dev-skills fetch --apply  # write log.md and devto.db
+npx naheel0/dev-skills fetch          # dry-run
+npx naheel0/dev-skills fetch --apply  # write log.md and devto.db
 ```
 
 It reads `GET /api/articles/me/published` once for views, reactions and
@@ -69,8 +69,8 @@ where it is obvious (and leaves it blank otherwise), lowercases tags, and
 never overwrites a row you already have:
 
 ```bash
-npx @naheel0/dev-skills import          # dry-run
-npx @naheel0/dev-skills import --apply
+npx naheel0/dev-skills import          # dry-run
+npx naheel0/dev-skills import --apply
 ```
 
 Engagement and comment rates are withheld until a post passes `MIN_VIEWS` (50)
@@ -100,8 +100,8 @@ the portable directory agents discover skills from. Run commands through the
 wrapper from any directory:
 
 ```bash
-npx @naheel0/dev-skills audit          # dry-run
-npx @naheel0/dev-skills audit --apply  # apply once
+npx naheel0/dev-skills audit          # dry-run
+npx naheel0/dev-skills audit --apply  # apply once
 ```
 
 Without the wrapper, run the script from the installed `dev-learn` skill
@@ -141,11 +141,11 @@ Missing sibling skills are skipped, not fatal: if `dev-profile` is not installed
 Other skills record distribution work in `events` instead of appending free text to `log.md`:
 
 ```bash
-npx @naheel0/dev-skills add --title "..." --formula "#9" --tags "webdev, python"
-npx @naheel0/dev-skills log-event --kind comment --target follow-up --post "Post title" --note "posted"
-npx @naheel0/dev-skills log-event --kind reply --target correction --post "Post title"
-npx @naheel0/dev-skills log-event --kind profile --target bio --note fix
-npx @naheel0/dev-skills log-event --kind slop --target "delve" --note "recurring"
+npx naheel0/dev-skills add --title "..." --formula "#9" --tags "webdev, python"
+npx naheel0/dev-skills log-event --kind comment --target follow-up --post "Post title" --note "posted"
+npx naheel0/dev-skills log-event --kind reply --target correction --post "Post title"
+npx naheel0/dev-skills log-event --kind profile --target bio --note fix
+npx naheel0/dev-skills log-event --kind slop --target "delve" --note "recurring"
 ```
 
 Kinds: `comment`, `reply`, `profile`, `slop`, `custom`. For `profile`, `--target` must be a rubric item id and `--note` must be `fix` or `skip`. `add` upserts by title/canonical and canonicalizes the formula ID; unknown formula names fail with the valid list.
